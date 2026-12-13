@@ -1,5 +1,10 @@
 # Changelog do ECO
 
+## v0.4.2 — 2026-12-13
+
+- Créditos no menu principal deixando claro que o jogo foi feito com IA (ideia e direção de Gustavo, código e arte em colaboração com a Muse).
+- README com seção "Feito com IA" e botão de download pelas Releases.
+
 Histórico reconstruído a partir dos pacotes de cada entrega
 (13/12/2026). A partir daqui, cada atualização entra como
 commit novo e cada versão jogável ganha uma tag.

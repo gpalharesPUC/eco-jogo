@@ -1,4 +1,4 @@
-# ECO — campanha em 21 fases (v0.4.1 com boss)
+# ECO — campanha em 21 fases (v0.4.2 com boss)
 
 ## Feito com IA
 
@@ -6,7 +6,7 @@ Este jogo foi desenvolvido com ajuda de inteligência artificial: a ideia, a dir
 
 ## Baixar e jogar
 
-**[Baixar o jogo (Releases)](https://github.com/gpalharesPUC/eco-jogo/releases)** — baixe o `ECO-v0.4.1-Windows.zip`, extraia e abra o `ECO.exe`. Não precisa baixar o código nem instalar o Godot.
+**[Baixar o jogo (Releases)](https://github.com/gpalharesPUC/eco-jogo/releases)** — baixe o `ECO-v0.4.2-Windows.zip`, extraia e abra o `ECO.exe`. Não precisa baixar o código nem instalar o Godot.
 
 **Theo aprende a enxergar ouvindo.**
 
@@ -18,7 +18,7 @@ Projeto em **Godot 4 + GDScript**, sem plugins, sem imagens externas e sem arqui
 
 ### Jeito fácil: executável Windows
 
-Extraia **ECO-v0.4.1-Windows.zip** e abra **ECO.exe**. Não precisa instalar nem abrir o Godot.
+Extraia **ECO-v0.4.2-Windows.zip** e abra **ECO.exe**. Não precisa instalar nem abrir o Godot.
 
 ### Jeito de desenvolvimento: projeto no Godot
 

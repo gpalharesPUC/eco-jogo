@@ -111,9 +111,13 @@ func _build_ui() -> void:
 	var title := _label("ECO", 48, Color.WHITE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(title)
-	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.4.1 • 21 fases + boss", 20, Color(0.84, 0.91, 1.0))
+	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.4.2 • 21 fases + boss", 20, Color(0.84, 0.91, 1.0))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(subtitle)
+	# Transparência: deixar claro, dentro do jogo, que foi feito com IA.
+	var credits := _label("Feito com IA — ideia e direção de Gustavo, código e arte em colaboração com a Muse (Meta AI)", 13, Color(0.72, 0.8, 0.94, 0.85))
+	credits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(credits)
 
 	var continue_button := _button("Continuar — Fase %d" % GameState.current_level)
 	continue_button.pressed.connect(func() -> void: GameState.start_level(GameState.current_level))
