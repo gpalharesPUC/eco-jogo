@@ -33,6 +33,11 @@ signal pulse_details(origin: Vector2, max_range: float, strength: float)
 var _player: Node2D
 var _audio_lab: Node
 var _pulses: Array = []
+var _base_echo_range := 0.0
+var _base_echo_duration := 0.0
+var _base_charged_range := 0.0
+var _base_charged_duration := 0.0
+var silence_factor := 1.0
 var _scheduled_returns: Array = []
 var _audio_players: Array[AudioStreamPlayer2D] = []
 var _next_audio_player := 0
@@ -129,7 +134,21 @@ func configure_for_level(data: Dictionary) -> void:
 	echo_cooldown = float(data.get("cooldown", echo_cooldown))
 	charged_echo_range = float(data.get("charged_range", charged_echo_range))
 	charged_echo_duration = float(data.get("charged_duration", charged_echo_duration))
+	_base_echo_range = echo_range
+	_base_echo_duration = echo_duration
+	_base_charged_range = charged_echo_range
+	_base_charged_duration = charged_echo_duration
+	silence_factor = 1.0
 	_emit_status(true)
+
+
+func set_silence_factor(value: float) -> void:
+	silence_factor = clampf(value, 0.25, 1.0)
+	if _base_echo_range > 0.0:
+		echo_range = _base_echo_range * silence_factor
+		echo_duration = _base_echo_duration * lerpf(0.65, 1.0, silence_factor)
+		charged_echo_range = _base_charged_range * silence_factor
+		charged_echo_duration = _base_charged_duration * lerpf(0.65, 1.0, silence_factor)
 
 
 func is_ready() -> bool:

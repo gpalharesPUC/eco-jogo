@@ -1,8 +1,8 @@
-# ECO — campanha em 10 fases (v0.3 otimizada)
+# ECO — campanha em 21 fases (v0.4 com boss)
 
 **Theo aprende a enxergar ouvindo.**
 
-Depois de um acidente, Theo, de 11 anos, começa a perder a visão enquanto procura o irmão desaparecido. Nas cinco fases iniciais, o jogador aprende ecolocalização junto com ele: a visão cai de **85% para 0%**. Depois da Fase 5, cinco fases mais complexas combinam sequências de quatro sinos, plataformas temporárias que só existem enquanto o eco vive, vento que empurra Theo, rotas verticais e a Catedral do Eco.
+Depois de um acidente, Theo, de 11 anos, começa a perder a visão enquanto procura o irmão desaparecido. Nas cinco fases iniciais, o jogador aprende ecolocalização junto com ele: a visão cai de **85% para 0%**. Depois da Fase 5, as fases 6–20 combinam sequências de quatro/cinco sinos, plataformas temporárias, vento, rotas que vão para frente, sobem, voltam e vão de novo, Sombras do Silêncio e zonas de silêncio. Na **Fase 21**, Theo enfrenta o **Guardião do Silêncio**; só depois do boss ele encontra o irmão, num filminho de reencontro.
 
 Projeto em **Godot 4 + GDScript**, sem plugins, sem imagens externas e sem arquivos de áudio externos. Personagem, cenário, sombras, clima, partículas, interface e sons são gerados por código.
 
@@ -10,7 +10,7 @@ Projeto em **Godot 4 + GDScript**, sem plugins, sem imagens externas e sem arqui
 
 ### Jeito fácil: executável Windows
 
-Extraia **ECO-v0.3-Windows.zip** e abra **ECO.exe**. Não precisa instalar nem abrir o Godot.
+Extraia **ECO-v0.4-Windows.zip** e abra **ECO.exe**. Não precisa instalar nem abrir o Godot.
 
 ### Jeito de desenvolvimento: projeto no Godot
 
@@ -19,7 +19,7 @@ Extraia **ECO-v0.3-Windows.zip** e abra **ECO.exe**. Não precisa instalar nem a
 3. Aperte **F5**.
 4. A cena principal é `scenes/main_menu.tscn`.
 
-## As 5 fases
+## As 21 fases
 
 | Fase | Nome | Visão | Aprendizado |
 |---|---|---:|---|
@@ -32,9 +32,20 @@ Extraia **ECO-v0.3-Windows.zip** e abra **ECO.exe**. Não precisa instalar nem a
 | 7 | Plataformas que respiram | 0% | plataformas temporárias de eco |
 | 8 | Vento contra | 0% | vento, voz falsa e plataforma temporária |
 | 9 | Torre do mapa | 0% | rota vertical e duas plataformas móveis |
-| 10 | Catedral do Eco | 0% | prova completa e chamada do irmão |
+| 10 | Catedral do Eco | 0% | prova completa e pista do Guardião |
+| 11 | Escadaria de volta | 0% | zigue-zague e primeira Sombra |
+| 12 | Rio invertido | 0% | vento, eco temporário e retorno |
+| 13 | Arquivo de vozes | 0% | zona de silêncio e vozes falsas |
+| 14 | Ponte que retorna | 0% | plataformas móveis em cadeia |
+| 15 | Jardim vertical | 0% | cinco sinos subindo |
+| 16 | Trem do eco | 0% | vagões móveis, vento e silêncio |
+| 17 | Labirinto de sinos | 0% | cinco sinos fora de ordem no mapa |
+| 18 | Cidade afogada | 0% | voz, vento, silêncio e sombras |
+| 19 | Muralha do silêncio | 0% | eco curto e três sombras |
+| 20 | Portão do Guardião | 0% | prova completa antes do boss |
+| 21 | Guardião do Silêncio | 0% | BOSS + filminho do reencontro |
 
-O progresso é salvo automaticamente. Concluir uma fase libera a próxima. Cada fase tem **3 fragmentos de memória** opcionais (30 no total).
+Sem jogo salvo, um **mini tutorial de 4 telas** aparece antes da Fase 1 (andar/pular, eco, mapa/pista e sinos/materiais), com opção de pular. O progresso é salvo automaticamente. Concluir uma fase libera a próxima. Cada fase tem **3 fragmentos de memória** opcionais (63 no total).
 
 ## Controles
 
@@ -67,6 +78,9 @@ O mapa não revela a fase inteira. Ele só guarda plataformas, sinos, portas, fr
 - **Fragmentos:** memórias opcionais marcadas no mapa depois de descobertas.
 - **Plataformas temporárias:** cristalinas, só ficam sólidas enquanto o eco vive nelas; piscam antes de sumir.
 - **Vento:** riscos no ar e o cachecol mostram a direção; o vento empurra Theo nos pulos.
+- **Sombras do Silêncio:** patrulham no escuro; tocar nelas volta ao checkpoint. Eco carregado perto atordoa.
+- **Zonas de silêncio:** névoa roxa que encurta alcance e duração do eco.
+- **Boss (Fase 21):** toque os 3 sinos para expor o núcleo, acerte com eco carregado e repita 6 vezes, pulando ondas e fugindo de fragmentos. Depois, filminho do reencontro com o irmão.
 
 ## Progressão do eco
 
@@ -78,10 +92,11 @@ O mapa não revela a fase inteira. Ele só guarda plataformas, sinos, portas, fr
 | 4 | 325 px | 1,85 s | 490 px | 2,0 s |
 | 5 | 365 px | 2,10 s | 540 px | 2,0 s |
 | 6–10 | 380–445 px | 2,20–2,60 s | 560–655 px | 1,9 s |
+| 11–21 | 460–480 px | 2,70–2,80 s | 680–700 px | 1,85 s |
 
 Os valores ficam em `scripts/level_data.gd`. O sistema de pulso continua expondo `echo_range`, `echo_duration`, `echo_color` e `echo_cooldown` em `scripts/echo_system.gd`.
 
-## Otimização v0.3
+## Otimização (v0.3, mantida na v0.4)
 
 - Shader de visão sem leitura da tela e sem blur em tela cheia.
 - MSAA desligado e interpolação de física ligada.

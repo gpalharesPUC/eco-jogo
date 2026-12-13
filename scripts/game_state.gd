@@ -3,12 +3,14 @@ extends Node
 ## Salva em user://eco_save.cfg, sem depender de conta ou internet.
 
 const SAVE_PATH := "user://eco_save.cfg"
-const TOTAL_LEVELS := 10
+const TOTAL_LEVELS := 21
 
 var current_level := 1
 var unlocked_level := 1
 var completed_levels: Dictionary = {}
 var shards_by_level: Dictionary = {}
+var tutorial_seen := false
+var has_save_file := false
 
 
 func _ready() -> void:
@@ -20,10 +22,12 @@ func load_progress() -> void:
 	var error := config.load(SAVE_PATH)
 	if error != OK:
 		return
+	has_save_file = true
 	current_level = clampi(int(config.get_value("campaign", "current_level", 1)), 1, TOTAL_LEVELS)
 	unlocked_level = clampi(int(config.get_value("campaign", "unlocked_level", 1)), 1, TOTAL_LEVELS)
 	completed_levels = config.get_value("campaign", "completed_levels", {})
 	shards_by_level = config.get_value("campaign", "shards_by_level", {})
+	tutorial_seen = bool(config.get_value("campaign", "tutorial_seen", false))
 
 
 func save_progress() -> void:
@@ -32,7 +36,22 @@ func save_progress() -> void:
 	config.set_value("campaign", "unlocked_level", unlocked_level)
 	config.set_value("campaign", "completed_levels", completed_levels)
 	config.set_value("campaign", "shards_by_level", shards_by_level)
+	config.set_value("campaign", "tutorial_seen", tutorial_seen)
 	config.save(SAVE_PATH)
+
+
+func has_progress() -> bool:
+	return unlocked_level > 1 or not completed_levels.is_empty() or not shards_by_level.is_empty()
+
+
+func needs_tutorial() -> bool:
+	return not tutorial_seen and not has_progress()
+
+
+func mark_tutorial_seen() -> void:
+	tutorial_seen = true
+	has_save_file = true
+	save_progress()
 
 
 func start_level(level_id: int) -> void:
@@ -63,4 +82,5 @@ func reset_progress() -> void:
 	unlocked_level = 1
 	completed_levels.clear()
 	shards_by_level.clear()
+	tutorial_seen = false
 	save_progress()

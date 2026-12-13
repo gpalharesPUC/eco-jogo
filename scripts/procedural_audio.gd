@@ -398,6 +398,31 @@ func get_door() -> AudioStreamWAV:
 	return stream
 
 
+func get_boss_roar() -> AudioStreamWAV:
+	var key := "boss_roar"
+	if _cache.has(key):
+		return _cache[key]
+	var duration := 1.5
+	var samples := _empty_samples(duration)
+	var phase := 0.0
+	var low_noise := 0.0
+	for i in samples.size():
+		var t := float(i) / SAMPLE_RATE
+		var p := t / duration
+		var frequency := lerpf(92.0, 48.0, p) + sin(t * 23.0) * 9.0
+		phase += TAU * frequency / SAMPLE_RATE
+		low_noise = lerpf(low_noise, _rng.randf_range(-1.0, 1.0), 0.025)
+		var envelope := sin(PI * clampf(p, 0.0, 1.0))
+		samples[i] = (sin(phase) * 0.62 + sin(phase * 2.7) * 0.20 + low_noise * 0.42) * envelope * 0.86
+	var stream := _samples_to_wav(samples)
+	_cache[key] = stream
+	return stream
+
+
+func get_boss_hit() -> AudioStreamWAV:
+	return _get_melody("boss_hit", [196.0, 392.0, 784.0], 0.12, 0.52)
+
+
 func _get_melody(key: String, frequencies: Array, note_duration: float, gain: float) -> AudioStreamWAV:
 	if _cache.has(key):
 		return _cache[key]
@@ -436,5 +461,7 @@ func prewarm_common_sounds() -> void:
 	get_error()
 	get_shard()
 	get_door()
+	get_boss_roar()
+	get_boss_hit()
 	get_brother_call()
 	get_ambience()

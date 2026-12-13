@@ -1,5 +1,5 @@
 extends Control
-## Menu principal do ECO: campanha em 10 fases, visão que apaga e progresso.
+## Menu principal do ECO: campanha em 21 fases, visão que apaga e progresso.
 
 const LevelData := preload("res://scripts/level_data.gd")
 
@@ -98,8 +98,8 @@ func _draw_theo(feet: Vector2) -> void:
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 36)
-	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
 	margin.add_theme_constant_override("margin_top", 18)
 	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
@@ -111,7 +111,7 @@ func _build_ui() -> void:
 	var title := _label("ECO", 48, Color.WHITE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(title)
-	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.3 otimizada", 20, Color(0.84, 0.91, 1.0))
+	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.4 • 21 fases + boss", 20, Color(0.84, 0.91, 1.0))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(subtitle)
 
@@ -120,9 +120,9 @@ func _build_ui() -> void:
 	root.add_child(continue_button)
 
 	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.columns = 7
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
 	root.add_child(grid)
 	for summary in LevelData.get_all_summaries():
 		grid.add_child(_make_level_card(summary))
@@ -152,15 +152,16 @@ func _make_level_card(summary: Dictionary) -> Button:
 	var completed := GameState.is_completed(level_id)
 	var vision_percent := int(round(float(summary["vision"]) * 100.0))
 	var state := "concluída" if completed else ("liberada" if unlocked else "bloqueada")
-	var button := _button("Fase %d\n%s\nVisão %d%%\n%s\n%s" % [
+	if level_id == 21:
+		state = "★ BOSS ★" if unlocked else "★ BOSS bloqueado ★"
+	var button := _button("Fase %d\n%s\nVisão %d%% • %s" % [
 		level_id,
 		summary["title"],
 		vision_percent,
-		summary["lesson"],
 		state,
 	])
-	button.custom_minimum_size = Vector2(202.0, 124.0)
-	button.add_theme_font_size_override("font_size", 13)
+	button.custom_minimum_size = Vector2(142.0, 104.0)
+	button.add_theme_font_size_override("font_size", 11)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.disabled = not unlocked
 	button.pressed.connect(func() -> void: GameState.start_level(level_id))
@@ -203,11 +204,11 @@ func _button(text: String) -> Button:
 func _progress_text() -> String:
 	var completed_count := 0
 	var shard_count := 0
-	for level_id in range(1, 11):
+	for level_id in range(1, 22):
 		if GameState.is_completed(level_id):
 			completed_count += 1
 		shard_count += int(GameState.shards_by_level.get(str(level_id), 0))
-	return "Progresso: %d/10 fases concluídas • %d/30 fragmentos de memória" % [completed_count, shard_count]
+	return "Progresso: %d/21 fases concluídas • %d/63 fragmentos de memória" % [completed_count, shard_count]
 
 
 func _show_how_to_play() -> void:

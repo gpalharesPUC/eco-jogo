@@ -1,5 +1,5 @@
 extends Node2D
-## Construtor/controlador das 5 fases iniciais do ECO.
+## Construtor/controlador das 21 fases do ECO.
 ##
 ## A mesma base monta todas as fases a partir de level_data.gd:
 ## visão que apaga, mapa da memória, sinos, portas, plataformas móveis,
@@ -15,6 +15,10 @@ const EchoDoorScript := preload("res://scripts/echo_door.gd")
 const MovingPlatformScript := preload("res://scripts/moving_platform.gd")
 const TemporaryPlatformScript := preload("res://scripts/temporary_platform.gd")
 const WindZoneScript := preload("res://scripts/wind_zone.gd")
+const ShadowEnemyScript := preload("res://scripts/shadow_enemy.gd")
+const SilenceZoneScript := preload("res://scripts/silence_zone.gd")
+const BossGuardianScript := preload("res://scripts/boss_guardian.gd")
+const BrotherActorScript := preload("res://scripts/brother_actor.gd")
 const BrotherPointScript := preload("res://scripts/brother_point.gd")
 const ProceduralAudioScript := preload("res://scripts/procedural_audio.gd")
 const VisionOverlayScript := preload("res://scripts/vision_overlay.gd")
@@ -35,6 +39,13 @@ var _moving_platforms: Dictionary = {}
 var _temporary_platforms: Dictionary = {}
 var _wind_zones: Array = []
 var _wind_message_shown := false
+var _enemies: Array = []
+var _silence_zones: Array = []
+var _silence_message_shown := false
+var _boss: Node2D
+var _boss_bells_lit := 0
+var _hazard_invuln_timer := 0.0
+var _cutscene := false
 var _interactables: Dictionary = {}
 var _checkpoint_index := 0
 var _respawn_point := Vector2.ZERO
@@ -74,6 +85,16 @@ var _complete_title: Label
 var _complete_text: Label
 var _next_button: Button
 var _touch_controls: Array[Button] = []
+var _boss_label: Label
+var _boss_bar_bg: ColorRect
+var _boss_bar: ColorRect
+var _tutorial_panel: PanelContainer
+var _tutorial_title: Label
+var _tutorial_text: Label
+var _tutorial_step_label: Label
+var _tutorial_next_button: Button
+var _tutorial_step := 0
+var _tutorial_active := false
 
 
 func _ready() -> void:
@@ -83,7 +104,10 @@ func _ready() -> void:
 	_respawn_point = data["start"]
 	_build_world()
 	_build_hud()
-	_show_intro()
+	if level_id == 1 and GameState.needs_tutorial():
+		_show_tutorial()
+	else:
+		_show_intro()
 	_update_objective(String(data["objective"]))
 	_discover_around_player(true)
 
@@ -223,6 +247,28 @@ func _build_world() -> void:
 	add_child(brother_point)
 	brother_point.connect("reached", _on_goal_reached)
 
+	for enemy_data in data.get("enemies", []):
+		var enemy: Area2D = ShadowEnemyScript.new()
+		enemy.call("setup", enemy_data, data["theme"])
+		enemy.z_index = 7
+		add_child(enemy)
+		_enemies.append(enemy)
+		enemy.connect("hit_player", _on_enemy_hit_player)
+	for silence_data in data.get("silence_zones", []):
+		var silence: Node2D = SilenceZoneScript.new()
+		silence.call("setup", silence_data)
+		silence.z_index = 2
+		add_child(silence)
+		_silence_zones.append(silence)
+	if data.has("boss"):
+		_boss = BossGuardianScript.new()
+		_boss.call("setup", data["boss"], data["theme"])
+		_boss.z_index = 8
+		add_child(_boss)
+		_boss.connect("damaged", _on_boss_damaged)
+		_boss.connect("defeated", _on_boss_defeated)
+		_boss.connect("state_changed", _update_boss_hud)
+
 	_foreground = _make_backdrop(1, 18)
 	add_child(_foreground)
 
@@ -327,7 +373,7 @@ func _build_hud() -> void:
 	_fps_label = _make_label(Vector2(972.0, 18.0), 14, Color(0.72, 0.82, 0.96, 0.72))
 	_fps_label.size = Vector2(156.0, 24.0)
 	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_fps_label.text = "ECO v0.3 • -- FPS"
+	_fps_label.text = "ECO v0.4 • -- FPS"
 	_hud_layer.add_child(_fps_label)
 	var controls := _make_label(Vector2(24.0, 606.0), 15, Color(0.78, 0.86, 0.98, 0.82))
 	controls.text = "A/D  W  ESPAÇO eco  M mapa  H pista"
@@ -352,7 +398,17 @@ func _build_hud() -> void:
 	for wind_index in data.get("wind_zones", []).size():
 		var wind_data: Dictionary = data["wind_zones"][wind_index]
 		memory_map.call("add_point", "vento_%d" % wind_index, wind_data["position"], "wind", "Vento")
+	for enemy_index in data.get("enemies", []).size():
+		var enemy_data: Dictionary = data["enemies"][enemy_index]
+		memory_map.call("add_point", "sombra_%d" % enemy_index, enemy_data["from"], "enemy", "Sombra")
+	for silence_index in data.get("silence_zones", []).size():
+		var silence_data: Dictionary = data["silence_zones"][silence_index]
+		memory_map.call("add_point", "silencio_%d" % silence_index, silence_data["position"], "silence", "Silêncio")
+	if data.has("boss"):
+		memory_map.call("add_point", "boss", data["boss"]["position"] + Vector2(0.0, -160.0), "boss", "Guardião")
 
+	_build_boss_hud()
+	_build_tutorial_panel()
 	_build_intro_panel()
 	_build_pause_panel()
 	_build_complete_panel()
@@ -606,6 +662,8 @@ func _process(delta: float) -> void:
 	_update_checkpoints()
 	_update_tutorials()
 	_update_wind()
+	_update_silence()
+	_update_boss_hazards(delta)
 	_discover_timer -= delta
 	if _discover_timer <= 0.0:
 		_discover_timer = 0.22
@@ -657,8 +715,12 @@ func _show_message(text: String, duration: float = 3.5) -> void:
 	_message_timer = duration
 
 
-func _on_pulse_details(origin: Vector2, max_range: float, _strength: float) -> void:
+func _on_pulse_details(origin: Vector2, max_range: float, strength: float) -> void:
 	memory_map.call("discover_circle", origin, max_range)
+	if _boss != null and bool(_boss.get("exposed")) and strength >= 0.45:
+		var core: Vector2 = _boss.call("core_position")
+		if origin.distance_to(core) <= max_range + 40.0:
+			_boss.call("take_echo_hit")
 
 
 func _on_echo_status_changed(text: String, charge: float, ready: bool) -> void:
@@ -698,6 +760,8 @@ func _on_interactable_activated(interactable: Area2D) -> void:
 			memory_map.call("mark_point", interactable.get("interactable_id"), true)
 		"sequence":
 			_queue_sequence_bell(interactable)
+		"boss_bell":
+			_on_boss_bell(interactable)
 		"false_call":
 			_play_sound(audio_lab.call("get_brother_call"), -13.0, 1.28)
 			_play_sound(audio_lab.call("get_error"), -15.0, 1.0)
@@ -786,6 +850,9 @@ func _on_goal_reached() -> void:
 		if not bool(door.get("is_open")):
 			_show_message("O portão ainda está fechado. Resolva o puzzle do eco.", 3.5)
 			return
+	if _boss != null and not bool(_boss.get("is_defeated")):
+		_show_message("O Guardião ainda guarda o irmão. Toque os sinos e quebre o núcleo.", 3.8)
+		return
 	if bool(data["brother_final"]):
 		_start_brother_ending()
 	else:
@@ -812,9 +879,9 @@ func _complete_level() -> void:
 	player.call("set_controls_locked", true)
 	GameState.complete_level(level_id, _shards_collected)
 	_play_sound(audio_lab.call("get_success"), -8.0, 1.0)
-	if level_id >= 5:
-		_complete_title.text = "Noite sem olhos — concluída"
-		_complete_text.text = "Theo perdeu a visão, mas não perdeu o caminho.\n\nFragmentos: %d/3\nA partir daqui, só a ecolocalização guia seus passos." % _shards_collected
+	if level_id >= 21:
+		_complete_title.text = "ECO — o reencontro"
+		_complete_text.text = "Theo encontrou o irmão depois do Guardião do Silêncio.\n\nFragmentos: %d/3\nEle não voltou a enxergar. Aprendeu outro jeito de ver." % _shards_collected
 		_next_button.text = "Voltar ao menu"
 	else:
 		var next_data := LevelData.get_level(level_id + 1)
@@ -830,7 +897,7 @@ func _complete_level() -> void:
 
 
 func _go_next_level() -> void:
-	if level_id >= 5:
+	if level_id >= 21:
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 	else:
 		GameState.start_level(level_id + 1)
@@ -871,6 +938,10 @@ func debug_complete_puzzles() -> void:
 	for temp in _temporary_platforms.values():
 		temp.call("activate", 8.0)
 	_sequence_complete = true
+	if _boss != null:
+		_boss.call("debug_defeat")
+	if _boss != null:
+		_boss.call("debug_defeat")
 
 
 func debug_state() -> Dictionary:
@@ -882,6 +953,12 @@ func debug_state() -> Dictionary:
 		"sequence_complete": _sequence_complete,
 		"completed": _completed,
 		"map_open": _map_open,
+		"boss_hp": int(_boss.get("hp")) if _boss != null else -1,
+		"boss_defeated": bool(_boss.get("is_defeated")) if _boss != null else false,
+		"enemies": _enemies.size(),
+		"silence_zones": _silence_zones.size(),
+		"tutorial_active": _tutorial_active,
+		"cutscene": _cutscene,
 	}
 
 
@@ -890,7 +967,7 @@ func _update_fps_label(delta: float) -> void:
 	if _fps_timer > 0.0 or _fps_label == null:
 		return
 	_fps_timer = 0.5
-	_fps_label.text = "ECO v0.3 • %d FPS" % int(round(Engine.get_frames_per_second()))
+	_fps_label.text = "ECO v0.4 • %d FPS" % int(round(Engine.get_frames_per_second()))
 
 
 func _add_hud_pill(rect: Rect2) -> void:
@@ -917,3 +994,242 @@ func _update_wind() -> void:
 	if total.length() > 1.0 and not _wind_message_shown:
 		_wind_message_shown = true
 		_show_message("O vento empurra Theo. Observe o cachecol e os riscos no ar.", 3.2)
+
+
+# --- Mini tutorial para quem ainda não tem jogo salvo ---
+
+func _build_tutorial_panel() -> void:
+	_tutorial_panel = _make_panel(Vector2(720.0, 430.0))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	_tutorial_panel.add_child(box)
+	_tutorial_title = _make_label(Vector2.ZERO, 34, Color.WHITE)
+	_tutorial_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_tutorial_title)
+	_tutorial_text = _make_label(Vector2.ZERO, 22, Color(0.88, 0.93, 1.0))
+	_tutorial_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tutorial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tutorial_text.custom_minimum_size = Vector2(0.0, 150.0)
+	box.add_child(_tutorial_text)
+	_tutorial_step_label = _make_label(Vector2.ZERO, 17, Color(0.78, 0.86, 0.98, 0.9))
+	_tutorial_step_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_tutorial_step_label)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	var skip := _make_button("Pular tutorial")
+	skip.pressed.connect(_finish_tutorial)
+	row.add_child(skip)
+	_tutorial_next_button = _make_button("Próximo")
+	_tutorial_next_button.pressed.connect(_advance_tutorial)
+	row.add_child(_tutorial_next_button)
+
+
+func _tutorial_steps() -> Array:
+	return [
+		{
+			"title": "Mini tutorial — andar e pular",
+			"text": "Theo está perdendo a visão e procura o irmão.\n\nA / D ou setas: andar\nW ou seta para cima: pular\n\nSolte o pulo cedo para saltar mais baixo.",
+		},
+		{
+			"title": "Mini tutorial — o eco é a visão",
+			"text": "Toque ESPAÇO: eco rápido.\nSegure ESPAÇO e solte: eco forte, mais longe.\n\nO cenário aparece quando a onda toca nele e depois apaga. Memorize plataformas e buracos. Buraco não devolve som: é silêncio.",
+		},
+		{
+			"title": "Mini tutorial — mapa e pista",
+			"text": "M ou Tab: mapa da memória.\nEle só mostra o que Theo viu de perto ou ouviu pelo eco.\n\nH: pista sonora dos sinos.\nP ou Esc: pausa.  R: reiniciar a fase.",
+		},
+		{
+			"title": "Mini tutorial — sinos e materiais",
+			"text": "Emita eco perto de sinos e cristais para abrir portões e acordar plataformas.\n\nPedra, madeira, terra, folhas e metal soam diferente. Perto volta rápido e agudo; longe volta lento e grave.\n\nBoa escuta, Theo.",
+		},
+	]
+
+
+func _show_tutorial() -> void:
+	_tutorial_active = true
+	_tutorial_step = 0
+	_tutorial_panel.visible = true
+	player.call("set_controls_locked", true)
+	_update_tutorial_step()
+
+
+func _update_tutorial_step() -> void:
+	var steps := _tutorial_steps()
+	var step: Dictionary = steps[_tutorial_step]
+	_tutorial_title.text = String(step["title"])
+	_tutorial_text.text = String(step["text"])
+	var dots := ""
+	for i in steps.size():
+		dots += "● " if i == _tutorial_step else "○ "
+	_tutorial_step_label.text = "%s  %d/%d" % [dots, _tutorial_step + 1, steps.size()]
+	_tutorial_next_button.text = "Começar a Fase 1" if _tutorial_step >= steps.size() - 1 else "Próximo"
+
+
+func _advance_tutorial() -> void:
+	if _tutorial_step >= _tutorial_steps().size() - 1:
+		_finish_tutorial()
+	else:
+		_tutorial_step += 1
+		_update_tutorial_step()
+
+
+func _finish_tutorial() -> void:
+	_tutorial_active = false
+	_tutorial_panel.visible = false
+	GameState.mark_tutorial_seen()
+	_show_intro()
+
+
+# --- Sombras, silêncio e boss ---
+
+func _on_enemy_hit_player() -> void:
+	if _completed or _cutscene or _hazard_invuln_timer > 0.0:
+		return
+	_hazard_invuln_timer = 1.2
+	_play_sound(audio_lab.call("get_error"), -10.0, 0.8)
+	_show_message("Uma Sombra do Silêncio tocou Theo. Eco forte atordoa sombras.", 3.4)
+	_respawn()
+
+
+func _update_silence() -> void:
+	if player == null or echo_system == null:
+		return
+	var factor := 1.0
+	for zone in _silence_zones:
+		if bool(zone.call("contains_point", player.global_position)):
+			factor = minf(factor, float(zone.get("factor")))
+	echo_system.call("set_silence_factor", factor)
+	if factor < 1.0 and not _silence_message_shown:
+		_silence_message_shown = true
+		_show_message("Zona de silêncio: seu eco ficou curto. Saia da névoa roxa ou carregue o eco.", 4.0)
+
+
+func _build_boss_hud() -> void:
+	_boss_label = _make_label(Vector2(326.0, 82.0), 18, Color(1.0, 0.88, 0.66))
+	_boss_label.size = Vector2(500.0, 26.0)
+	_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hud_layer.add_child(_boss_label)
+	_boss_bar_bg = ColorRect.new()
+	_boss_bar_bg.position = Vector2(376.0, 112.0)
+	_boss_bar_bg.size = Vector2(400.0, 10.0)
+	_boss_bar_bg.color = Color(1.0, 1.0, 1.0, 0.16)
+	_hud_layer.add_child(_boss_bar_bg)
+	_boss_bar = ColorRect.new()
+	_boss_bar.position = _boss_bar_bg.position
+	_boss_bar.size = _boss_bar_bg.size
+	_boss_bar.color = Color(1.0, 0.62, 0.34)
+	_hud_layer.add_child(_boss_bar)
+	_update_boss_hud()
+
+
+func _update_boss_hud() -> void:
+	var visible_boss := _boss != null
+	if _boss_label != null:
+		_boss_label.visible = visible_boss
+		_boss_bar_bg.visible = visible_boss
+		_boss_bar.visible = visible_boss
+	if not visible_boss:
+		return
+	var hp := int(_boss.get("hp"))
+	var max_hp := int(_boss.get("max_hp"))
+	_boss_bar.size.x = 400.0 * float(hp) / float(maxi(max_hp, 1))
+	if bool(_boss.get("is_defeated")):
+		_boss_label.text = "Guardião do Silêncio — quebrado"
+	elif bool(_boss.get("exposed")):
+		_boss_label.text = "NÚCLEO EXPOSTO — eco carregado nele!"
+	else:
+		_boss_label.text = "Guardião do Silêncio  •  sinos %d/3" % _boss_bells_lit
+
+
+func _on_boss_bell(interactable: Area2D) -> void:
+	if _boss == null or bool(_boss.get("is_defeated")) or bool(_boss.get("exposed")):
+		return
+	_play_sound(audio_lab.call("get_bell", interactable.get("material_name"), _boss_bells_lit), -6.0, 1.0)
+	interactable.call("mark_completed")
+	memory_map.call("mark_point", interactable.get("interactable_id"), true)
+	_boss_bells_lit += 1
+	if _boss_bells_lit >= 3:
+		_boss_bells_lit = 0
+		_boss.call("expose_core", 9.0)
+		_play_sound(audio_lab.call("get_boss_roar"), -8.0, 1.0)
+		_show_message("Os três sinos quebraram o escudo. Eco carregado no núcleo!", 4.0)
+		_update_objective("Núcleo exposto: segure ESPAÇO e solte perto do Guardião.")
+	else:
+		_show_message("Sino do Guardião: %d/3." % _boss_bells_lit, 2.6)
+	_update_boss_hud()
+
+
+func _on_boss_damaged(hp: int) -> void:
+	_play_sound(audio_lab.call("get_boss_hit"), -7.0, 1.0)
+	_play_sound(audio_lab.call("get_boss_roar"), -11.0, 0.9)
+	# Sinos voltam para o próximo ciclo.
+	for interactable in _interactables.values():
+		if String(interactable.get("kind")) == "boss_bell":
+			interactable.call("reset_activation")
+	_boss_bells_lit = 0
+	if hp > 0:
+		_show_message("O núcleo rachou! Restam %d golpes. Toque os sinos de novo." % hp, 3.6)
+		_update_objective("Toque os 3 sinos para expor o núcleo outra vez.")
+	_update_boss_hud()
+
+
+func _update_boss_hazards(delta: float) -> void:
+	_hazard_invuln_timer = maxf(_hazard_invuln_timer - delta, 0.0)
+	if _boss == null or player == null or _completed or _cutscene:
+		return
+	if bool(_boss.get("is_defeated")) or _hazard_invuln_timer > 0.0:
+		return
+	for hazard in _boss.call("get_hazards"):
+		var pos: Vector2 = hazard["position"]
+		var radius := float(hazard["radius"])
+		var player_center := player.global_position + Vector2(0.0, -27.0)
+		if player_center.distance_to(pos) <= radius:
+			_hazard_invuln_timer = 1.4
+			_play_sound(audio_lab.call("get_error"), -9.0, 0.75)
+			_show_message("O Guardião acertou Theo. Pule as ondas e fuja dos fragmentos.", 3.4)
+			_respawn()
+			return
+
+
+func _on_boss_defeated() -> void:
+	_update_boss_hud()
+	_play_reunion_cutscene()
+
+
+func _play_reunion_cutscene() -> void:
+	if _cutscene or _completed:
+		return
+	_cutscene = true
+	_ending = true
+	player.call("set_controls_locked", true)
+	_update_objective("O silêncio quebrou.")
+	_show_message("O Guardião do Silêncio se dissolve...", 3.2)
+	_play_sound(audio_lab.call("get_boss_roar"), -12.0, 0.72)
+	if echo_system != null:
+		echo_system.call("emit_from", _boss.global_position + Vector2(-40.0, -180.0), 720.0, 3.4, 1.0)
+	await get_tree().create_timer(2.4).timeout
+	# Irmão entra andando da direita, guiado pelo eco.
+	var brother: Node2D = BrotherActorScript.new()
+	brother.position = Vector2(player.global_position.x + 430.0, player.global_position.y)
+	brother.z_index = 11
+	brother.set("walk_amount", 1.0)
+	add_child(brother)
+	_play_sound(audio_lab.call("get_brother_call"), -6.0, 0.92)
+	_show_message("Theo!", 3.0)
+	var tween := create_tween()
+	tween.tween_property(brother, "position:x", player.global_position.x + 74.0, 3.4)
+	await tween.finished
+	brother.set("walk_amount", 0.0)
+	_show_message("— Você me ouviu?", 3.2)
+	await get_tree().create_timer(3.0).timeout
+	_show_message("— Eu nunca parei de escutar.", 3.6)
+	if echo_system != null:
+		echo_system.call("emit_from", brother.global_position + Vector2(-20.0, -70.0), 560.0, 3.0, 0.9)
+	await get_tree().create_timer(3.2).timeout
+	_show_message("Theo não voltou a enxergar.\nAprendeu outro jeito de ver.", 4.2)
+	_update_objective("Você está perto... e agora não está sozinho.")
+	await get_tree().create_timer(3.6).timeout
+	_cutscene = false
+	_complete_level()

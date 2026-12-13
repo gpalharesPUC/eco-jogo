@@ -1,5 +1,5 @@
 extends SceneTree
-## Teste automático da campanha de 10 fases.
+## Teste automático da campanha de 21 fases.
 ##
 ## Rode com:
 ## godot --headless --path . --script res://tests/campaign_smoke_test.gd
@@ -41,8 +41,27 @@ func _run() -> void:
 	menu.queue_free()
 	await process_frame
 
-	var expected_vision := [0.85, 0.62, 0.38, 0.16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	for level_id in range(1, 11):
+	# Mini tutorial só sem jogo salvo/progresso.
+	game_state.set("tutorial_seen", false)
+	game_state.set("unlocked_level", 1)
+	(game_state.get("completed_levels") as Dictionary).clear()
+	(game_state.get("shards_by_level") as Dictionary).clear()
+	game_state.set("current_level", 1)
+	var tutorial_level: Node = load("res://scenes/campaign_level.tscn").instantiate()
+	root.add_child(tutorial_level)
+	await process_frame
+	await process_frame
+	_check(bool(tutorial_level.call("debug_state")["tutorial_active"]),
+		"sem save: mini tutorial aparece antes da Fase 1")
+	tutorial_level.call("_finish_tutorial")
+	await process_frame
+	_check(not bool(tutorial_level.call("debug_state")["tutorial_active"]),
+		"mini tutorial fecha e libera a Fase 1")
+	tutorial_level.queue_free()
+	await process_frame
+
+	var expected_vision: Array = [0.85, 0.62, 0.38, 0.16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	for level_id in range(1, 22):
 		game_state.set("current_level", level_id)
 		var scene: PackedScene = load("res://scenes/campaign_level.tscn")
 		var level := scene.instantiate()
@@ -90,7 +109,7 @@ func _run() -> void:
 			await physics_frame
 
 		# Puzzles: sequência, portas e plataformas móveis.
-		if level_id in [3, 5, 6, 7, 9, 10]:
+		if level_id in [3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]:
 			var interactables: Dictionary = level.get("_interactables")
 			var sequence_bells: Array = []
 			for interactable in interactables.values():
@@ -108,11 +127,11 @@ func _run() -> void:
 		await process_frame
 		_check(bool(level.call("debug_state")["doors_open"]),
 			"fase %d: portões abrem" % level_id)
-		if level_id in [7, 8, 9, 10]:
+		if level_id in [7, 8, 9, 10, 12, 13, 15, 17, 18, 19, 20, 21]:
 			var temps: Dictionary = level.get("_temporary_platforms")
 			_check(not temps.is_empty() and bool(temps.values()[0].call("is_active")),
 				"fase %d: plataforma temporária ativa" % level_id)
-		if level_id in [8, 10]:
+		if level_id in [8, 10, 12, 15, 16, 18, 20, 21]:
 			var winds: Array = level.get("_wind_zones")
 			_check(not winds.is_empty(), "fase %d: zona de vento existe" % level_id)
 			player.global_position = winds[0].global_position
@@ -131,12 +150,22 @@ func _run() -> void:
 			_check(stream != null and stream.data.size() > 1000,
 				"fase %d: áudio %s gera dados" % [level_id, stream_name])
 
+		if level_id in [11, 13, 17, 19, 20]:
+			_check(int(level.call("debug_state")["enemies"]) > 0,
+				"fase %d: sombras inimigas existem" % level_id)
+		if level_id in [13, 16, 17, 18, 19, 20]:
+			_check(int(level.call("debug_state")["silence_zones"]) > 0,
+				"fase %d: zona de silêncio existe" % level_id)
+		if level_id == 21:
+			_check(bool(level.call("debug_state")["boss_defeated"]),
+				"fase 21: boss pode ser derrotado")
+
 		# Conclusão e desbloqueio.
 		level.call("_complete_level")
 		await process_frame
 		_check(bool(level.call("debug_state")["completed"]),
 			"fase %d: conclusão registra" % level_id)
-		_check(int(game_state.get("unlocked_level")) >= mini(level_id + 1, 10),
+		_check(int(game_state.get("unlocked_level")) >= mini(level_id + 1, 21),
 			"fase %d: próxima fase desbloqueia" % level_id)
 
 		level.queue_free()

@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var game_state := root.get_node("GameState")
-	for level_id in [1, 7, 10]:
+	for level_id in [1, 17, 21]:
 		game_state.set("current_level", level_id)
 		var level: Node = load("res://scenes/campaign_level.tscn").instantiate()
 		root.add_child(level)
