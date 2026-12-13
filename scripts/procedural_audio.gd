@@ -418,3 +418,23 @@ func _get_melody(key: String, frequencies: Array, note_duration: float, gain: fl
 	var stream := _samples_to_wav(samples)
 	_cache[key] = stream
 	return stream
+
+
+## Pré-gera sons comuns durante o menu/introdução para evitar engasgos
+## quando o primeiro eco, sino ou porta acontecer durante o gameplay.
+func prewarm_common_sounds() -> void:
+	get_click(0.0)
+	get_click(1.0)
+	for material_name in ["pedra", "madeira", "terra", "folhas", "metal"]:
+		get_echo_return(material_name)
+		get_bell(material_name, 0)
+	get_footstep()
+	get_cane_tap()
+	get_jump()
+	get_land(0.5)
+	get_success()
+	get_error()
+	get_shard()
+	get_door()
+	get_brother_call()
+	get_ambience()

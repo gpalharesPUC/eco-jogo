@@ -13,6 +13,8 @@ const EchoBackdropScript := preload("res://scripts/echo_backdrop.gd")
 const EchoInteractableScript := preload("res://scripts/echo_interactable.gd")
 const EchoDoorScript := preload("res://scripts/echo_door.gd")
 const MovingPlatformScript := preload("res://scripts/moving_platform.gd")
+const TemporaryPlatformScript := preload("res://scripts/temporary_platform.gd")
+const WindZoneScript := preload("res://scripts/wind_zone.gd")
 const BrotherPointScript := preload("res://scripts/brother_point.gd")
 const ProceduralAudioScript := preload("res://scripts/procedural_audio.gd")
 const VisionOverlayScript := preload("res://scripts/vision_overlay.gd")
@@ -30,6 +32,9 @@ var brother_point: Area2D
 
 var _doors: Dictionary = {}
 var _moving_platforms: Dictionary = {}
+var _temporary_platforms: Dictionary = {}
+var _wind_zones: Array = []
+var _wind_message_shown := false
 var _interactables: Dictionary = {}
 var _checkpoint_index := 0
 var _respawn_point := Vector2.ZERO
@@ -45,6 +50,9 @@ var _message_timer := 0.0
 var _intro_timer := 0.0
 var _tutorial_index := 0
 var _pending_sequence_bells: Array = []
+var _discover_timer := 0.0
+var _fps_label: Label
+var _fps_timer := 0.0
 var _camera_target := Vector2.ZERO
 var _backdrop: Node2D
 var _foreground: Node2D
@@ -106,18 +114,21 @@ func _build_world() -> void:
 	var sky_layer := CanvasLayer.new()
 	sky_layer.layer = -10
 	add_child(sky_layer)
-	for band in 28:
-		var p := float(band) / 27.0
-		var sky_band := ColorRect.new()
-		sky_band.position = Vector2(0.0, p * 648.0)
-		sky_band.size = Vector2(1152.0, 648.0 / 28.0 + 1.0)
-		sky_band.color = (data["sky_top"] as Color).lerp(data["sky_bottom"], pow(p, 1.35))
-		sky_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sky_layer.add_child(sky_band)
+	var sky := Polygon2D.new()
+	sky.polygon = PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(1152.0, 0.0),
+		Vector2(1152.0, 648.0), Vector2(0.0, 648.0),
+	])
+	sky.vertex_colors = PackedColorArray([
+		data["sky_top"], data["sky_top"],
+		data["sky_bottom"], data["sky_bottom"],
+	])
+	sky_layer.add_child(sky)
 
 	audio_lab = ProceduralAudioScript.new()
 	audio_lab.name = "ProceduralAudio"
 	add_child(audio_lab)
+	audio_lab.call_deferred("prewarm_common_sounds")
 
 	_backdrop = _make_backdrop(0, -20)
 	add_child(_backdrop)
@@ -147,6 +158,20 @@ func _build_world() -> void:
 		moving.call("setup", moving_data, data["vision"], data["theme"])
 		add_child(moving)
 		_moving_platforms[String(moving_data["id"])] = moving
+	for temp_data in data.get("temporary_platforms", []):
+		var temp: StaticBody2D = TemporaryPlatformScript.new()
+		temp.call("setup", temp_data, data["theme"])
+		temp.collision_layer = 1
+		temp.collision_mask = 0
+		temp.z_index = 4
+		add_child(temp)
+		_temporary_platforms[String(temp_data["id"])] = temp
+	for wind_data in data.get("wind_zones", []):
+		var wind: Node2D = WindZoneScript.new()
+		wind.call("setup", wind_data, data["theme"])
+		wind.z_index = 3
+		add_child(wind)
+		_wind_zones.append(wind)
 
 	# Theo.
 	player = PlayerScript.new()
@@ -260,19 +285,20 @@ func _build_hud() -> void:
 	_hud_layer.layer = 10
 	add_child(_hud_layer)
 
-	_phase_label = _make_label(Vector2(24.0, 18.0), 21, Color.WHITE)
-	_phase_label.text = "%s\n%s" % [data["subtitle"], data["title"]]
+	_add_hud_pill(Rect2(16.0, 14.0, 322.0, 72.0))
+	_phase_label = _make_label(Vector2(30.0, 21.0), 17, Color.WHITE)
+	_phase_label.text = "Fase %d — %s" % [level_id, data["title"]]
 	_hud_layer.add_child(_phase_label)
-
-	_vision_label = _make_label(Vector2(24.0, 76.0), 17, Color(0.82, 0.90, 1.0, 0.92))
-	_vision_label.text = "Visão: %d%%   •   Eco: %d px" % [
+	_vision_label = _make_label(Vector2(30.0, 50.0), 15, Color(0.82, 0.90, 1.0, 0.92))
+	_vision_label.text = "Visão %d%%  •  Eco %d px" % [
 		int(round(float(data["vision"]) * 100.0)),
 		int(data["echo_range"]),
 	]
 	_hud_layer.add_child(_vision_label)
 
-	_objective_label = _make_label(Vector2(276.0, 18.0), 19, Color(1.0, 0.94, 0.78, 0.96))
-	_objective_label.size = Vector2(600.0, 54.0)
+	_add_hud_pill(Rect2(350.0, 14.0, 476.0, 58.0))
+	_objective_label = _make_label(Vector2(362.0, 22.0), 16, Color(1.0, 0.94, 0.78, 0.96))
+	_objective_label.size = Vector2(452.0, 44.0)
 	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hud_layer.add_child(_objective_label)
@@ -298,8 +324,13 @@ func _build_hud() -> void:
 	_echo_bar.color = Color.WHITE
 	_hud_layer.add_child(_echo_bar)
 
+	_fps_label = _make_label(Vector2(972.0, 18.0), 14, Color(0.72, 0.82, 0.96, 0.72))
+	_fps_label.size = Vector2(156.0, 24.0)
+	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_fps_label.text = "ECO v0.3 • -- FPS"
+	_hud_layer.add_child(_fps_label)
 	var controls := _make_label(Vector2(24.0, 606.0), 15, Color(0.78, 0.86, 0.98, 0.82))
-	controls.text = "A/D andar • W pular • ESPAÇO eco • M mapa • H pista • P pausa"
+	controls.text = "A/D  W  ESPAÇO eco  M mapa  H pista"
 	_hud_layer.add_child(controls)
 
 	# Mapa acima do HUD.
@@ -316,6 +347,11 @@ func _build_hud() -> void:
 		memory_map.call("add_point", door_data["id"], door_data["position"], "door", "Portão")
 	for moving_data in data["moving_platforms"]:
 		memory_map.call("add_point", moving_data["id"], moving_data["start"], "moving", "Plataforma móvel")
+	for temp_data in data.get("temporary_platforms", []):
+		memory_map.call("add_point", temp_data["id"], temp_data["position"], "temporary", "Eco temporário")
+	for wind_index in data.get("wind_zones", []).size():
+		var wind_data: Dictionary = data["wind_zones"][wind_index]
+		memory_map.call("add_point", "vento_%d" % wind_index, wind_data["position"], "wind", "Vento")
 
 	_build_intro_panel()
 	_build_pause_panel()
@@ -328,9 +364,6 @@ func _make_label(position: Vector2, font_size: int, color: Color) -> Label:
 	label.position = position
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
-	label.add_theme_constant_override("shadow_offset_x", 2)
-	label.add_theme_constant_override("shadow_offset_y", 2)
 	return label
 
 
@@ -572,8 +605,14 @@ func _process(delta: float) -> void:
 
 	_update_checkpoints()
 	_update_tutorials()
-	_discover_around_player(false)
-	memory_map.call("set_player_position", player.global_position)
+	_update_wind()
+	_discover_timer -= delta
+	if _discover_timer <= 0.0:
+		_discover_timer = 0.22
+		_discover_around_player(false)
+	if _map_open:
+		memory_map.call("set_player_position", player.global_position)
+	_update_fps_label(delta)
 
 	if player.global_position.y > 790.0 and not _completed:
 		_respawn()
@@ -829,6 +868,8 @@ func debug_complete_puzzles() -> void:
 		_open_door(door_id)
 	for moving in _moving_platforms.values():
 		moving.call("activate_platform")
+	for temp in _temporary_platforms.values():
+		temp.call("activate", 8.0)
 	_sequence_complete = true
 
 
@@ -842,3 +883,37 @@ func debug_state() -> Dictionary:
 		"completed": _completed,
 		"map_open": _map_open,
 	}
+
+
+func _update_fps_label(delta: float) -> void:
+	_fps_timer -= delta
+	if _fps_timer > 0.0 or _fps_label == null:
+		return
+	_fps_timer = 0.5
+	_fps_label.text = "ECO v0.3 • %d FPS" % int(round(Engine.get_frames_per_second()))
+
+
+func _add_hud_pill(rect: Rect2) -> void:
+	var pill := Panel.new()
+	pill.position = rect.position
+	pill.size = rect.size
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.01, 0.025, 0.05, 0.58)
+	style.border_color = Color(0.82, 0.90, 1.0, 0.28)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(16)
+	pill.add_theme_stylebox_override("panel", style)
+	_hud_layer.add_child(pill)
+
+
+func _update_wind() -> void:
+	if player == null:
+		return
+	var total := Vector2.ZERO
+	for wind in _wind_zones:
+		if bool(wind.call("contains_point", player.global_position)):
+			total += wind.get("force")
+	player.set("wind_force", total)
+	if total.length() > 1.0 and not _wind_message_shown:
+		_wind_message_shown = true
+		_show_message("O vento empurra Theo. Observe o cachecol e os riscos no ar.", 3.2)

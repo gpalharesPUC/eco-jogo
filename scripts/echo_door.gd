@@ -15,6 +15,7 @@ var _pulses: Array = []
 var _time := 0.0
 var _collision: CollisionShape2D
 var _shape: RectangleShape2D
+var _redraw_timer := 0.0
 
 
 func setup(data: Dictionary, level_vision: float, level_theme: Color) -> void:
@@ -68,7 +69,9 @@ func _process(delta: float) -> void:
 		_collision.position.y = size.y * _open_amount * 0.5
 		_collision.disabled = _open_amount > 0.92
 	_pulses = EchoReveal.clean_pulses(_pulses)
-	if vision_amount > 0.01 or not _pulses.is_empty() or _open_amount > 0.0:
+	_redraw_timer -= delta
+	if not _pulses.is_empty() or _open_amount != target or _redraw_timer <= 0.0:
+		_redraw_timer = 1.0 / 30.0
 		queue_redraw()
 
 

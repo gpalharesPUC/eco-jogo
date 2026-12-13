@@ -22,14 +22,14 @@ func _run() -> void:
 	menu.queue_free()
 	await process_frame
 
-	for level_id in [1, 3, 5]:
+	for level_id in [1, 7, 10]:
 		game_state.set("current_level", level_id)
 		var level: Node = load("res://scenes/campaign_level.tscn").instantiate()
 		root.add_child(level)
 		await create_timer(0.35).timeout
 		level.call("_close_intro")
 		var player := level.get("player") as CharacterBody2D
-		var positions := {1: Vector2(760.0, 500.0), 3: Vector2(1750.0, 465.0), 5: Vector2(1830.0, 465.0)}
+		var positions := {1: Vector2(760.0, 500.0), 7: Vector2(880.0, 505.0), 10: Vector2(3250.0, 465.0)}
 		player.global_position = positions[level_id]
 		player.velocity = Vector2.ZERO
 		var camera := level.get("camera") as Camera2D
@@ -38,8 +38,8 @@ func _run() -> void:
 		(level.get("echo_system") as Node).call("emit_free_pulse", 0.85)
 		await create_timer(0.38).timeout
 		await _save("/tmp/eco-campanha-fase%d.png" % level_id)
-		if level_id == 3:
-			(level.get("memory_map") as Control).call("discover_circle", Vector2(1675.0, 400.0), 5000.0)
+		if level_id == 7:
+			(level.get("memory_map") as Control).call("discover_circle", Vector2(2050.0, 400.0), 5000.0)
 			level.call("_toggle_map")
 			await create_timer(0.25).timeout
 			await _save("/tmp/eco-campanha-mapa.png")

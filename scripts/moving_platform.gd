@@ -18,6 +18,7 @@ var _progress := 0.0
 var _direction := 1.0
 var _pulses: Array = []
 var _time := 0.0
+var _redraw_timer := 0.0
 
 
 func setup(data: Dictionary, level_vision: float, level_theme: Color) -> void:
@@ -80,7 +81,9 @@ func _physics_process(delta: float) -> void:
 			var eased := _progress * _progress * (3.0 - 2.0 * _progress)
 			global_position = start_point.lerp(end_point, eased)
 	_pulses = EchoReveal.clean_pulses(_pulses)
-	if vision_amount > 0.01 or not _pulses.is_empty() or is_active:
+	_redraw_timer -= delta
+	if not _pulses.is_empty() or is_active or _redraw_timer <= 0.0:
+		_redraw_timer = 1.0 / 30.0
 		queue_redraw()
 
 

@@ -28,6 +28,8 @@ var _pulses: Array = []
 var _time := 0.0
 var _activation_flash := 0.0
 var _swing := 0.0
+var _player_ref: Node2D
+var _redraw_timer := 0.0
 
 
 func setup(data: Dictionary, level_vision: float, level_theme: Color) -> void:
@@ -98,13 +100,26 @@ func _process(delta: float) -> void:
 	_pulses = EchoReveal.clean_pulses(_pulses)
 	# Descoberta visual nas fases em que Theo ainda enxerga.
 	if not is_discovered and vision_amount > 0.02:
-		var player := get_tree().get_first_node_in_group("player") as Node2D
+		var player := _player()
 		if player != null:
 			var visual_radius := lerpf(180.0, 760.0, vision_amount)
 			if player.global_position.distance_to(global_position) <= visual_radius:
 				_mark_discovered()
-	if vision_amount > 0.01 or not _pulses.is_empty() or _activation_flash > 0.0:
+	_redraw_timer -= delta
+	if _is_near_player(980.0) and (not _pulses.is_empty() or _activation_flash > 0.0 or _redraw_timer <= 0.0):
+		_redraw_timer = 1.0 / 30.0
 		queue_redraw()
+
+
+func _player() -> Node2D:
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+	return _player_ref
+
+
+func _is_near_player(radius: float) -> bool:
+	var player := _player()
+	return player == null or absf(player.global_position.x - global_position.x) <= radius
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -141,11 +156,11 @@ func _mark_discovered() -> void:
 
 
 func _draw() -> void:
-	if is_collected:
+	if is_collected or not _is_near_player(980.0):
 		return
 	var reveal := EchoReveal.strongest_at(_pulses, global_position)
 	var alpha := float(reveal["alpha"])
-	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var player := _player()
 	if player != null and vision_amount > 0.0:
 		var distance := player.global_position.distance_to(global_position)
 		var visual_alpha := vision_amount * clampf(1.0 - distance / 820.0, 0.0, 1.0)

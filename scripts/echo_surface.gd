@@ -17,6 +17,8 @@ const EchoReveal := preload("res://scripts/echo_reveal.gd")
 
 var _pulses: Array = []
 var _time := 0.0
+var _player_ref: Node2D
+var _redraw_timer := 0.0
 
 
 func _ready() -> void:
@@ -51,8 +53,25 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not _pulses.is_empty():
 		_pulses = EchoReveal.clean_pulses(_pulses)
-	if vision_amount > 0.01 or not _pulses.is_empty():
+	# Otimização: plataforma longe da câmera não redesenha; animação
+	# ambiente roda a 30 Hz e o pulso do eco continua imediato.
+	if not _is_near_player(800.0):
+		return
+	_redraw_timer -= delta
+	if not _pulses.is_empty() or _redraw_timer <= 0.0:
+		_redraw_timer = 1.0 / 30.0
 		queue_redraw()
+
+
+func _player() -> Node2D:
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+	return _player_ref
+
+
+func _is_near_player(radius: float) -> bool:
+	var player := _player()
+	return player == null or absf(player.global_position.x - global_position.x) <= radius + size.x * 0.5
 
 
 func _reveal_at(local_point: Vector2) -> Dictionary:
@@ -61,7 +80,7 @@ func _reveal_at(local_point: Vector2) -> Dictionary:
 	var alpha := float(reveal["alpha"])
 	var color: Color = reveal["color"]
 	if vision_amount > 0.0:
-		var player := get_tree().get_first_node_in_group("player") as Node2D
+		var player := _player()
 		if player != null:
 			var distance := player.global_position.distance_to(global_point)
 			var visual_alpha := vision_amount * clampf(1.0 - distance / 900.0, 0.0, 1.0)
@@ -75,31 +94,23 @@ func _reveal_at(local_point: Vector2) -> Dictionary:
 
 
 func _draw() -> void:
-	if _pulses.is_empty() and vision_amount <= 0.01:
+	if (_pulses.is_empty() and vision_amount <= 0.01) or not _is_near_player(800.0):
 		return
 
 	var half := size * 0.5
-	var segment_count := clampi(int(size.x / 17.0), 8, 44)
+	var segment_count := clampi(int(size.x / 72.0), 4, 10)
 	var segment_width := size.x / float(segment_count)
 
-	# 1) Sombra profunda: deslocada para baixo/direita, em fatias.
-	for i in segment_count:
-		var x0 := -half.x + segment_width * float(i)
-		var x1 := x0 + segment_width + 1.0
-		var center := Vector2((x0 + x1) * 0.5, -half.y + 10.0)
-		var reveal := _reveal_at(center)
-		var alpha := float(reveal["alpha"])
-		if alpha <= 0.012:
-			continue
-		var bottom0 := _bottom_y(i, half.y)
-		var bottom1 := _bottom_y(i + 1, half.y)
-		var shadow := PackedVector2Array([
-			Vector2(x0 + 13.0, -half.y + 15.0),
-			Vector2(x1 + 13.0, -half.y + 15.0),
-			Vector2(x1 + 7.0, bottom1 + 20.0),
-			Vector2(x0 + 7.0, bottom0 + 20.0),
-		])
-		draw_colored_polygon(shadow, Color(0.0, 0.008, 0.025, 0.62 * alpha))
+	# 1) Sombra profunda única: volume sem multiplicar draw calls.
+	var shadow_reveal := _reveal_at(Vector2(0.0, -half.y + 10.0))
+	var shadow_alpha := float(shadow_reveal["alpha"])
+	if shadow_alpha > 0.012:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-half.x + 14.0, -half.y + 16.0),
+			Vector2(half.x + 14.0, -half.y + 16.0),
+			Vector2(half.x + 6.0, half.y + 22.0),
+			Vector2(-half.x + 6.0, half.y + 22.0),
+		]), Color(0.0, 0.008, 0.025, 0.55 * shadow_alpha))
 
 	# 2) Corpo da plataforma, também em fatias para a onda varrer o cenário.
 	for i in segment_count:
@@ -129,32 +140,28 @@ func _draw() -> void:
 			Vector2(x1, -half.y + 11.0),
 			Vector2(x0, -half.y + 13.0),
 		])
-		draw_colored_polygon(bevel, Color(0.72, 0.82, 0.94, 0.13 * alpha))
+		if i % 2 == 0:
+			draw_colored_polygon(bevel, Color(0.72, 0.82, 0.94, 0.13 * alpha))
 		var underside := PackedVector2Array([
 			Vector2(x0, bottom0 - 17.0),
 			Vector2(x1, bottom1 - 17.0),
 			Vector2(x1, bottom1),
 			Vector2(x0, bottom0),
 		])
-		draw_colored_polygon(underside, Color(0.0, 0.0, 0.0, 0.30 * alpha))
+		if i % 2 == 1:
+			draw_colored_polygon(underside, Color(0.0, 0.0, 0.0, 0.30 * alpha))
 		if i % 4 == 0:
 			draw_line(Vector2(x0, -half.y + 8.0), Vector2(x0, bottom0 - 5.0),
 				Color(0.0, 0.0, 0.0, 0.20 * alpha), 1.4, true)
-		_draw_strata(x0, x1, half.y, alpha, i)
-		_draw_material_details(x0, x1, half.y, alpha, echo_color, i)
+		if i % 3 == 0:
+			_draw_strata(x0, x1, half.y, alpha, i)
+			_draw_material_details(x0, x1, half.y, alpha, echo_color, i)
 
 		# Brilho neon do topo: halo largo + linha principal + fio claro.
 		var top_a := Vector2(x0, -half.y)
 		var top_b := Vector2(x1, -half.y)
 		draw_line(top_a, top_b, _with_alpha(echo_color, 0.13 * alpha + 0.10 * front), 8.0, true)
 		draw_line(top_a, top_b, _with_alpha(echo_color, 0.82 * alpha), 2.6, true)
-		draw_line(
-			top_a + Vector2(0.0, -1.2),
-			top_b + Vector2(0.0, -1.2),
-			Color(1.0, 1.0, 1.0, 0.55 * alpha),
-			1.0,
-			true
-		)
 
 		# Laterais ganham contorno para o jogador entender a borda do buraco.
 		if i == 0:
@@ -174,15 +181,17 @@ func _draw() -> void:
 				true
 			)
 
-		_draw_top_decoration(center.x, -half.y, alpha, echo_color, i)
-		_draw_hanging_roots(center.x, bottom0, alpha, i)
+		if i % 3 == 0:
+			_draw_top_decoration(center.x, -half.y, alpha, echo_color, i)
+		if i % 4 == 0:
+			_draw_hanging_roots(center.x, bottom0, alpha, i)
 
 	_draw_revealed_dust(half)
 
 
 func _draw_strata(x0: float, x1: float, half_y: float, alpha: float, index: int) -> void:
 	# Camadas internas dão volume sem precisar de textura.
-	for layer in range(1, 4):
+	for layer in range(1, 3):
 		var y := -half_y + size.y * (0.24 * float(layer))
 		var wobble := sin(float(index) * 1.7 + float(detail_seed) + float(layer)) * 2.0
 		var color := Color(0.55, 0.68, 0.82, 0.10 * alpha)
@@ -314,7 +323,7 @@ func _draw_hanging_roots(x: float, bottom_y: float, alpha: float, index: int) ->
 
 func _draw_revealed_dust(half: Vector2) -> void:
 	# Poeira suspensa só existe visualmente onde o eco passou.
-	for i in 18:
+	for i in 5:
 		var local := Vector2(
 			lerpf(-half.x, half.x, _hash01(i * 37 + detail_seed * 17)),
 			-half.y - lerpf(8.0, 72.0, _hash01(i * 61 + detail_seed * 23))

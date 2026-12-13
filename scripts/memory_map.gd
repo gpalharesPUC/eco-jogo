@@ -28,7 +28,10 @@ func setup(data: Dictionary) -> void:
 	level_title = String(data.get("title", ""))
 	level_width = float(data.get("width", 2700.0))
 	vision_amount = float(data.get("vision", 0.0))
-	platforms = data.get("platforms", [])
+	platforms = []
+	platforms.append_array(data.get("platforms", []))
+	for temp in data.get("temporary_platforms", []):
+		platforms.append({"position": temp["position"], "size": temp["size"], "material": "metal"})
 	goal_position = data.get("goal", Vector2.ZERO)
 	discovered_platforms.clear()
 	points.clear()
@@ -48,17 +51,23 @@ func add_point(id: String, position: Vector2, kind: String, label: String) -> vo
 
 
 func discover_circle(center: Vector2, radius: float) -> void:
+	var changed := false
 	for i in platforms.size():
 		var platform: Dictionary = platforms[i]
 		var rect := Rect2(platform["position"] - platform["size"] * 0.5, platform["size"])
 		if rect.grow(radius * 0.35).has_point(center) or center.distance_to(platform["position"]) <= radius + platform["size"].x * 0.35:
-			discovered_platforms[i] = true
+			if not bool(discovered_platforms.get(i, false)):
+				discovered_platforms[i] = true
+				changed = true
 	for point in points:
-		if center.distance_to(point["position"]) <= radius:
+		if center.distance_to(point["position"]) <= radius and not bool(point["discovered"]):
 			point["discovered"] = true
-	if center.distance_to(goal_position) <= radius:
+			changed = true
+	if center.distance_to(goal_position) <= radius and not goal_discovered:
 		goal_discovered = true
-	queue_redraw()
+		changed = true
+	if changed and visible:
+		queue_redraw()
 
 
 func mark_point(id: String, completed: bool = false) -> void:
@@ -67,7 +76,8 @@ func mark_point(id: String, completed: bool = false) -> void:
 			point["discovered"] = true
 			if completed:
 				point["completed"] = true
-	queue_redraw()
+	if visible:
+		queue_redraw()
 
 
 func set_player_position(position: Vector2) -> void:

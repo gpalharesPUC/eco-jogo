@@ -1,5 +1,5 @@
 extends SceneTree
-## Teste automático da campanha de 5 fases.
+## Teste automático da campanha de 10 fases.
 ##
 ## Rode com:
 ## godot --headless --path . --script res://tests/campaign_smoke_test.gd
@@ -41,8 +41,8 @@ func _run() -> void:
 	menu.queue_free()
 	await process_frame
 
-	var expected_vision := [0.85, 0.62, 0.38, 0.16, 0.0]
-	for level_id in range(1, 6):
+	var expected_vision := [0.85, 0.62, 0.38, 0.16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	for level_id in range(1, 11):
 		game_state.set("current_level", level_id)
 		var scene: PackedScene = load("res://scenes/campaign_level.tscn")
 		var level := scene.instantiate()
@@ -60,7 +60,7 @@ func _run() -> void:
 		_check(player != null, "fase %d tem Theo" % level_id)
 		# Fecha introdução e deixa Theo assentar no chão.
 		level.call("_close_intro")
-		for i in 18:
+		for i in 10:
 			await physics_frame
 		_check(player.is_on_floor(), "fase %d: Theo começa apoiado" % level_id)
 
@@ -79,18 +79,18 @@ func _run() -> void:
 		# Anda e pula sem travar.
 		var start_x := player.global_position.x
 		Input.action_press("move_right")
-		for i in 24:
+		for i in 18:
 			await physics_frame
 		Input.action_release("move_right")
 		_check(player.global_position.x > start_x + 35.0, "fase %d: Theo anda" % level_id)
 		player.velocity.y = -520.0
 		await physics_frame
 		_check(not player.is_on_floor(), "fase %d: Theo sai do chão ao pular" % level_id)
-		for i in 45:
+		for i in 25:
 			await physics_frame
 
 		# Puzzles: sequência, portas e plataformas móveis.
-		if level_id in [3, 5]:
+		if level_id in [3, 5, 6, 7, 9, 10]:
 			var interactables: Dictionary = level.get("_interactables")
 			var sequence_bells: Array = []
 			for interactable in interactables.values():
@@ -108,6 +108,17 @@ func _run() -> void:
 		await process_frame
 		_check(bool(level.call("debug_state")["doors_open"]),
 			"fase %d: portões abrem" % level_id)
+		if level_id in [7, 8, 9, 10]:
+			var temps: Dictionary = level.get("_temporary_platforms")
+			_check(not temps.is_empty() and bool(temps.values()[0].call("is_active")),
+				"fase %d: plataforma temporária ativa" % level_id)
+		if level_id in [8, 10]:
+			var winds: Array = level.get("_wind_zones")
+			_check(not winds.is_empty(), "fase %d: zona de vento existe" % level_id)
+			player.global_position = winds[0].global_position
+			level.call("_update_wind")
+			_check(absf((player.get("wind_force") as Vector2).x) > 1.0,
+				"fase %d: vento empurra Theo" % level_id)
 
 		# Áudio dos puzzles gera amostras audíveis.
 		var audio_lab: Node = level.get("audio_lab")
@@ -125,7 +136,7 @@ func _run() -> void:
 		await process_frame
 		_check(bool(level.call("debug_state")["completed"]),
 			"fase %d: conclusão registra" % level_id)
-		_check(int(game_state.get("unlocked_level")) >= mini(level_id + 1, 5),
+		_check(int(game_state.get("unlocked_level")) >= mini(level_id + 1, 10),
 			"fase %d: próxima fase desbloqueia" % level_id)
 
 		level.queue_free()

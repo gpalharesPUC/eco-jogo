@@ -1,10 +1,11 @@
 extends Control
-## Menu principal do ECO: campanha em 5 fases, visão que apaga e progresso.
+## Menu principal do ECO: campanha em 10 fases, visão que apaga e progresso.
 
 const LevelData := preload("res://scripts/level_data.gd")
 
 var _time := 0.0
 var _status_label: Label
+var _redraw_timer := 0.0
 
 
 func _ready() -> void:
@@ -14,16 +15,21 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	queue_redraw()
+	_redraw_timer -= delta
+	if _redraw_timer <= 0.0:
+		_redraw_timer = 1.0 / 30.0
+		queue_redraw()
 
 
 func _draw() -> void:
 	var viewport := size
-	# Céu em faixas suaves.
-	for i in 24:
-		var p := float(i) / 23.0
-		var color := Color(0.015, 0.035, 0.09).lerp(Color(0.16, 0.10, 0.16), p)
-		draw_rect(Rect2(0.0, viewport.y * p, viewport.x, viewport.y / 24.0 + 1.0), color)
+	# Céu em um único polígono com gradiente de vértices.
+	draw_polygon(PackedVector2Array([
+		Vector2.ZERO, Vector2(viewport.x, 0.0), viewport, Vector2(0.0, viewport.y),
+	]), PackedColorArray([
+		Color(0.015, 0.035, 0.09), Color(0.015, 0.035, 0.09),
+		Color(0.16, 0.10, 0.16), Color(0.16, 0.10, 0.16),
+	]))
 	# Lua e halo.
 	var moon := Vector2(viewport.x * 0.82, viewport.y * 0.20)
 	draw_circle(moon, 92.0, Color(0.82, 0.90, 1.0, 0.06))
@@ -48,7 +54,7 @@ func _draw() -> void:
 			Color(1.0, 1.0, 1.0, (1.0 - phase) * 0.22), 1.6, true)
 	_draw_theo(theo)
 	# Folhas/vaga-lumes.
-	for i in 46:
+	for i in 24:
 		var pos := Vector2(
 			fmod(float(i) * 173.0 + _time * 18.0, viewport.x),
 			fmod(float(i) * 97.0 + sin(_time + float(i)) * 18.0, viewport.y * 0.72)
@@ -92,20 +98,20 @@ func _draw_theo(feet: Vector2) -> void:
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 64)
-	margin.add_theme_constant_override("margin_right", 64)
-	margin.add_theme_constant_override("margin_top", 28)
-	margin.add_theme_constant_override("margin_bottom", 28)
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
+	root.add_theme_constant_override("separation", 8)
 	margin.add_child(root)
 
-	var title := _label("ECO", 64, Color.WHITE)
+	var title := _label("ECO", 48, Color.WHITE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(title)
-	var subtitle := _label("Theo aprende a enxergar ouvindo", 24, Color(0.84, 0.91, 1.0))
+	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.3 otimizada", 20, Color(0.84, 0.91, 1.0))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(subtitle)
 
@@ -115,8 +121,8 @@ func _build_ui() -> void:
 
 	var grid := GridContainer.new()
 	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
 	root.add_child(grid)
 	for summary in LevelData.get_all_summaries():
 		grid.add_child(_make_level_card(summary))
@@ -153,8 +159,8 @@ func _make_level_card(summary: Dictionary) -> Button:
 		summary["lesson"],
 		state,
 	])
-	button.custom_minimum_size = Vector2(188.0, 178.0)
-	button.add_theme_font_size_override("font_size", 16)
+	button.custom_minimum_size = Vector2(202.0, 124.0)
+	button.add_theme_font_size_override("font_size", 13)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.disabled = not unlocked
 	button.pressed.connect(func() -> void: GameState.start_level(level_id))
@@ -166,16 +172,13 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
-	label.add_theme_constant_override("shadow_offset_x", 2)
-	label.add_theme_constant_override("shadow_offset_y", 2)
 	return label
 
 
 func _button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(240.0, 52.0)
+	button.custom_minimum_size = Vector2(240.0, 44.0)
 	button.add_theme_font_size_override("font_size", 18)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.025, 0.055, 0.10, 0.88)
@@ -200,15 +203,15 @@ func _button(text: String) -> Button:
 func _progress_text() -> String:
 	var completed_count := 0
 	var shard_count := 0
-	for level_id in range(1, 6):
+	for level_id in range(1, 11):
 		if GameState.is_completed(level_id):
 			completed_count += 1
 		shard_count += int(GameState.shards_by_level.get(str(level_id), 0))
-	return "Progresso: %d/5 fases concluídas • %d/15 fragmentos de memória" % [completed_count, shard_count]
+	return "Progresso: %d/10 fases concluídas • %d/30 fragmentos de memória" % [completed_count, shard_count]
 
 
 func _show_how_to_play() -> void:
-	_status_label.text = "A/D anda • W pula • toque ESPAÇO para eco rápido • segure/solte para eco forte • M abre o mapa da memória • H ouve a pista"
+	_status_label.text = "A/D anda • W pula • ESPAÇO eco (segure = forte) • M mapa • H pista • plataformas cristalinas só vivem enquanto o eco dura"
 
 
 func _reset_progress() -> void:

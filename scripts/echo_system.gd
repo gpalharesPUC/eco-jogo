@@ -105,7 +105,8 @@ func _process(delta: float) -> void:
 	_update_scheduled_returns(delta)
 	_pulses = EchoReveal.clean_pulses(_pulses)
 	_emit_status()
-	queue_redraw()
+	if _charging or not _pulses.is_empty():
+		queue_redraw()
 
 
 ## Eco gratuito usado ao renascer, para o jogador se orientar sem punição.
@@ -212,7 +213,7 @@ func _schedule_returns(
 
 	var candidates: Array = []
 	var seen := {}
-	var ray_count := 64
+	var ray_count := 40
 	for i in ray_count:
 		var angle := TAU * float(i) / float(ray_count)
 		var direction := Vector2.from_angle(angle)
@@ -259,7 +260,7 @@ func _schedule_returns(
 
 	# No máximo nove retornos, espalhados entre perto e longe.
 	var selected: Array = []
-	var max_returns := 9
+	var max_returns := 7
 	if candidates.size() <= max_returns:
 		selected = candidates
 	else:
@@ -300,7 +301,7 @@ func _update_scheduled_returns(delta: float) -> void:
 
 
 func _create_audio_pool() -> void:
-	for i in 16:
+	for i in 10:
 		var player := AudioStreamPlayer2D.new()
 		player.max_distance = 950.0
 		player.attenuation = 1.15
@@ -378,24 +379,22 @@ func _draw_pulse(pulse: Dictionary) -> void:
 
 	# Anel principal com brilho, corpo e fio claro.
 	var width := lerpf(2.2, 4.6, strength)
-	draw_arc(origin, radius, 0.0, TAU, 128,
+	draw_arc(origin, radius, 0.0, TAU, 72,
 		Color(color.r, color.g, color.b, 0.10 * fade), width * 4.2, true)
-	draw_arc(origin, radius, 0.0, TAU, 128,
+	draw_arc(origin, radius, 0.0, TAU, 72,
 		Color(color.r, color.g, color.b, 0.78 * fade), width, true)
-	draw_arc(origin, radius, 0.0, TAU, 128,
-		Color(1.0, 1.0, 1.0, 0.55 * fade), 1.0, true)
 
 	# Ondas secundárias atrás da frente, como reverberação visual.
-	for trail in range(1, 4):
+	for trail in range(1, 3):
 		var trail_radius := radius - float(trail) * lerpf(17.0, 27.0, strength)
 		if trail_radius <= 4.0:
 			continue
 		var trail_alpha := fade * (0.24 - float(trail) * 0.055)
-		draw_arc(origin, trail_radius, 0.0, TAU, 112,
+		draw_arc(origin, trail_radius, 0.0, TAU, 64,
 			Color(color.r, color.g, color.b, trail_alpha), 1.35, true)
 
 	# Arcos interrompidos girando devagar: leitura de sonar, sem poluir.
-	var arc_count := 10
+	var arc_count := 6
 	for i in arc_count:
 		var start := _time * 0.22 + TAU * float(i) / float(arc_count)
 		var length := lerpf(0.20, 0.38, strength)
@@ -403,7 +402,7 @@ func _draw_pulse(pulse: Dictionary) -> void:
 			Color(color.r, color.g, color.b, 0.34 * fade), 1.25, true)
 
 	# Partículas presas à frente da onda.
-	var particle_count := int(lerpf(26.0, 54.0, strength))
+	var particle_count := int(lerpf(14.0, 26.0, strength))
 	for i in particle_count:
 		var angle := TAU * float(i) / float(particle_count)
 		angle += sin(float(i) * 12.9898) * 0.035
@@ -415,8 +414,8 @@ func _draw_pulse(pulse: Dictionary) -> void:
 
 	# Pequenos raios radiais apenas no eco forte.
 	if strength > 0.35:
-		for i in 16:
-			var angle := TAU * float(i) / 16.0 + _time * 0.05
+		for i in 8:
+			var angle := TAU * float(i) / 8.0 + _time * 0.05
 			var direction := Vector2.from_angle(angle)
 			var inner := origin + direction * maxf(radius - 22.0, 0.0)
 			var outer := origin + direction * (radius + 5.0)

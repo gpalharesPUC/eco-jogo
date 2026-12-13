@@ -3,7 +3,7 @@ extends Control
 ## Escurece as bordas para concentrar o olhar no eco, sem imagem externa.
 
 @export var strength := 0.52
-@export var steps := 26
+@export var steps := 10
 
 
 func _ready() -> void:

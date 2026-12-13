@@ -22,6 +22,7 @@ signal cane_tapped
 var facing := 1.0
 var controls_locked := false
 var vision_amount := 0.0
+var wind_force := Vector2.ZERO
 var touch_axis := 0.0
 
 var _time := 0.0
@@ -57,7 +58,7 @@ func _physics_process(delta: float) -> void:
 		facing = signf(axis)
 
 	var acceleration := ground_acceleration if is_on_floor() else air_acceleration
-	var target_speed := axis * walk_speed
+	var target_speed := axis * walk_speed + wind_force.x * (1.0 if absf(axis) > 0.05 else 0.55)
 	velocity.x = move_toward(velocity.x, target_speed, acceleration * delta)
 
 	# Gravidade com peso: sobe um pouco flutuante, cai com decisão.
@@ -277,9 +278,9 @@ func _draw_scarf(lean: float, speed_ratio: float) -> void:
 		var p := float(i) / 8.0
 		var wave := sin(_time * 5.2 - p * 6.5) * (1.4 + p * 3.6)
 		var length := 25.0 + speed_ratio * 17.0 + _charge_visual * 5.0
-		points.append(neck + Vector2(-facing * p * length, p * 7.0 + wave))
-	draw_polyline(points, Color(0.48, 0.58, 0.72, 0.30), 6.5, true)
-	draw_polyline(points, Color(0.66, 0.74, 0.86, 0.82), 3.2, true)
+		points.append(neck + Vector2(-facing * p * length + wind_force.x * p * 0.10, p * 7.0 + wave))
+	draw_polyline(points, Color(0.55, 0.12, 0.16, 0.30).lerp(Color(0.48, 0.58, 0.72, 0.30), 1.0 - vision_amount), 6.5, true)
+	draw_polyline(points, Color(0.82, 0.18, 0.22, 0.92).lerp(Color(0.82, 0.88, 0.96, 0.88), 1.0 - vision_amount), 3.2, true)
 	draw_circle(points[points.size() - 1], 2.5, Color(1.0, 1.0, 1.0, 0.9))
 	var second := PackedVector2Array()
 	for i in 7:

@@ -3,7 +3,7 @@ extends Node
 ## Salva em user://eco_save.cfg, sem depender de conta ou internet.
 
 const SAVE_PATH := "user://eco_save.cfg"
-const TOTAL_LEVELS := 5
+const TOTAL_LEVELS := 10
 
 var current_level := 1
 var unlocked_level := 1

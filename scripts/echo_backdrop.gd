@@ -17,6 +17,8 @@ const EchoReveal := preload("res://scripts/echo_reveal.gd")
 
 var _pulses: Array = []
 var _time := 0.0
+var _player_ref: Node2D
+var _redraw_timer := 0.0
 
 
 func _ready() -> void:
@@ -39,14 +41,33 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not _pulses.is_empty():
 		_pulses = EchoReveal.clean_pulses(_pulses)
-	if vision_amount > 0.01 or not _pulses.is_empty() or weather in ["chuva", "folhas", "vagalumes"]:
+	_redraw_timer -= delta
+	if not _pulses.is_empty() or _redraw_timer <= 0.0:
+		_redraw_timer = 1.0 / 30.0
 		queue_redraw()
+
+
+func _player() -> Node2D:
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+	return _player_ref
+
+
+func _visible_x_range() -> Vector2:
+	var player := _player()
+	var center := player.global_position.x if player != null else 576.0
+	return Vector2(center - 690.0, center + 690.0)
+
+
+func _x_visible(x: float, margin: float = 180.0) -> bool:
+	var range_x := _visible_x_range()
+	return x >= range_x.x - margin and x <= range_x.y + margin
 
 
 func _vision_alpha(reveal: Dictionary, cap: float, point: Vector2) -> float:
 	var alpha := float(reveal["alpha"]) * cap
 	if vision_amount > 0.0:
-		var player := get_tree().get_first_node_in_group("player") as Node2D
+		var player := _player()
 		if player != null:
 			var distance := player.global_position.distance_to(point)
 			var visual := vision_amount * cap * clampf(1.0 - distance / 1050.0, 0.0, 1.0)
@@ -65,14 +86,16 @@ func _draw() -> void:
 		_draw_distant_ridge()
 		_draw_ruins()
 		_draw_trees()
+		_draw_props()
 		_draw_dust()
 
 
 func _draw_distant_ridge() -> void:
 	# Colina/ruína distante em segmentos: cada pedaço acende na sua vez.
-	var step := 92.0
-	var x := -80.0
-	while x < level_width + 80.0:
+	var step := 190.0
+	var range_x := _visible_x_range()
+	var x := maxf(-80.0, floor(range_x.x / step) * step)
+	while x < minf(level_width + 80.0, range_x.y + step):
 		var y0 := _ridge_y(x)
 		var y1 := _ridge_y(x + step)
 		var midpoint := Vector2(x + step * 0.5, (y0 + y1) * 0.5)
@@ -101,6 +124,8 @@ func _draw_ruins() -> void:
 	]
 	for arch_index in arches.size():
 		var arch: Dictionary = arches[arch_index]
+		if not _x_visible(float(arch["x"]), 260.0):
+			continue
 		var center_x := float(arch["x"])
 		var base_y := float(arch["base"])
 		var width := float(arch["width"])
@@ -113,9 +138,9 @@ func _draw_ruins() -> void:
 		_draw_column(Vector2(right_x, base_y), height * 0.58, arch_index * 2 + 2)
 
 		# Arco em pequenos segmentos, com uma falha proposital.
-		var segments := 28
+		var segments := 12
 		for i in segments:
-			if i in [7, 8, 19]:
+			if i in [4, 11]:
 				continue
 			var a0 := PI + PI * float(i) / float(segments)
 			var a1 := PI + PI * float(i + 1) / float(segments)
@@ -126,11 +151,10 @@ func _draw_ruins() -> void:
 			if alpha <= 0.012:
 				continue
 			var color: Color = reveal["color"]
-			draw_line(p0, p1, _with_alpha(color, alpha * 0.22), 7.0, true)
-			draw_line(p0, p1, _with_alpha(color, alpha), 2.0, true)
+			draw_line(p0, p1, _with_alpha(color, alpha), 3.2, true)
 
 		# Pedras caídas na base do arco.
-		for stone in 7:
+		for stone in 4:
 			var stone_pos := Vector2(
 				center_x + lerpf(-width * 0.48, width * 0.48, _hash01(arch_index * 31 + stone * 17)),
 				base_y - lerpf(2.0, 18.0, _hash01(arch_index * 43 + stone * 11))
@@ -143,7 +167,7 @@ func _draw_ruins() -> void:
 
 
 func _draw_column(base: Vector2, height: float, seed_offset: int) -> void:
-	var segments := 9
+	var segments := 5
 	for i in segments:
 		var p0 := float(i) / float(segments)
 		var p1 := float(i + 1) / float(segments)
@@ -181,6 +205,8 @@ func _draw_trees() -> void:
 	]
 	for tree_index in trees.size():
 		var tree: Dictionary = trees[tree_index]
+		if not _x_visible(float(tree["x"]), 240.0):
+			continue
 		var base := Vector2(float(tree["x"]), float(tree["base"]))
 		var height := float(tree["height"])
 		var sway := sin(_time * 0.72 + float(tree_index) * 1.9) * 4.0
@@ -209,7 +235,7 @@ func _draw_trees() -> void:
 		draw_polyline(trunk, line_color, 1.35, true)
 
 		# Galhos principais e secundários.
-		var branch_starts: Array[float] = [0.48, 0.62, 0.76, 0.88]
+		var branch_starts: Array[float] = [0.62, 0.86]
 		for branch_index in branch_starts.size():
 			var p: float = branch_starts[branch_index]
 			var start := base.lerp(top, p)
@@ -224,7 +250,7 @@ func _draw_trees() -> void:
 			draw_line(end, twig_end, _with_alpha(color, alpha * 0.55), 1.4, true)
 
 		# Folhas pontilhadas pelo eco, balançando em ritmos diferentes.
-		for leaf in 30:
+		for leaf in 6:
 			var leaf_angle := _hash01(tree_index * 101 + leaf * 17) * TAU
 			var leaf_radius := lerpf(24.0, 96.0, _hash01(tree_index * 67 + leaf * 29))
 			var leaf_pos := top + Vector2(
@@ -239,7 +265,7 @@ func _draw_trees() -> void:
 				Color(0.55, 0.88, 0.70, leaf_alpha))
 
 		# Copa sugerida por arcos, não por uma massa sólida: parece memória.
-		for ring in 3:
+		for ring in 1:
 			var center := top + Vector2(sin(float(ring) * 2.1 + float(tree_index)) * 34.0,
 				-18.0 - float(ring) * 17.0)
 			var radius := 58.0 + float(ring) * 24.0
@@ -250,11 +276,13 @@ func _draw_trees() -> void:
 
 
 func _draw_dust() -> void:
-	for i in 110:
+	for i in 18:
 		var pos := Vector2(
 			lerpf(-40.0, level_width, _hash01(i * 37 + detail_seed)),
 			lerpf(70.0, 650.0, _hash01(i * 61 + detail_seed * 3))
 		)
+		if not _x_visible(pos.x, 40.0):
+			continue
 		pos.x += sin(_time * 0.36 + float(i) * 1.31) * 7.0
 		pos.y += cos(_time * 0.29 + float(i) * 0.83) * 5.0
 		var reveal := EchoReveal.strongest_at(_pulses, pos)
@@ -267,9 +295,10 @@ func _draw_dust() -> void:
 
 func _draw_foreground() -> void:
 	# Cipós no topo e folhas embaixo criam moldura e profundidade.
-	var x := -60.0
-	var index := 0
-	while x < level_width + 80.0:
+	var range_x := _visible_x_range()
+	var x := maxf(-60.0, floor(range_x.x / 145.0) * 145.0)
+	var index := int(maxf(x, 0.0) / 145.0)
+	while x < minf(level_width + 80.0, range_x.y + 180.0):
 		var length := lerpf(105.0, 285.0, _hash01(index * 41 + detail_seed))
 		var sway := sin(_time * 0.9 + float(index) * 1.7) * 7.0
 		var points := PackedVector2Array()
@@ -286,25 +315,25 @@ func _draw_foreground() -> void:
 			var color: Color = reveal["color"]
 			draw_polyline(points, Color(0.010, 0.030, 0.030, alpha), 5.0, true)
 			draw_polyline(points, _with_alpha(color, alpha * 0.72), 1.45, true)
-			for leaf_step in [2, 4, 6, 8]:
+			for leaf_step in [3, 6]:
 				var leaf_pos := points[leaf_step]
 				_draw_leaf(leaf_pos, lerpf(10.0, 18.0, _hash01(index * 19 + leaf_step)),
 					sin(_time + float(index + leaf_step)) * 0.7,
 					Color(0.45, 0.88, 0.68, alpha * 0.62))
-		x += lerpf(145.0, 215.0, _hash01(index * 23 + 5))
+		x += lerpf(260.0, 340.0, _hash01(index * 23 + 5))
 		index += 1
 
 	# Silhuetas baixas no rodapé, como mato muito perto da câmera.
-	x = -40.0
-	index = 0
-	while x < level_width + 60.0:
+	x = maxf(-40.0, floor(range_x.x / 145.0) * 145.0)
+	index = int(maxf(x, 0.0) / 145.0)
+	while x < minf(level_width + 60.0, range_x.y + 120.0):
 		var height := lerpf(34.0, 92.0, _hash01(index * 53 + detail_seed))
 		var base := Vector2(x, 735.0)
 		var reveal := EchoReveal.strongest_at(_pulses, base + Vector2(0.0, -height * 0.5))
 		var alpha := _vision_alpha(reveal, 0.30, base + Vector2(0.0, -height * 0.5))
 		if alpha > 0.012:
 			var sway := sin(_time * 1.15 + float(index)) * 5.0
-			for blade in 5:
+			for blade in 2:
 				var offset := float(blade - 2) * 7.0
 				var tip := base + Vector2(offset * 1.8 + sway, -height * lerpf(0.65, 1.0, _hash01(index + blade)))
 				draw_polyline(PackedVector2Array([
@@ -312,7 +341,7 @@ func _draw_foreground() -> void:
 					base + Vector2(offset + sway * 0.3, -height * 0.55),
 					tip,
 				]), Color(0.35, 0.78, 0.62, alpha), 2.0, true)
-		x += 74.0
+		x += 145.0
 		index += 1
 
 
@@ -343,7 +372,7 @@ func _hash01(value: int) -> float:
 func _draw_sky() -> void:
 	if vision_amount <= 0.01:
 		return
-	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var player := _player()
 	var center_x := player.global_position.x if player != null else 576.0
 	# Lua/sol baixo e nuvens lentas: só existem enquanto Theo ainda enxerga.
 	var moon := Vector2(center_x + 360.0, 118.0)
@@ -351,15 +380,15 @@ func _draw_sky() -> void:
 	draw_circle(moon, 54.0, Color(theme_tint.r, theme_tint.g, theme_tint.b, 0.10 * moon_alpha))
 	draw_circle(moon, 30.0, Color(0.96, 0.97, 1.0, 0.72 * moon_alpha))
 	draw_circle(moon + Vector2(-11.0, -7.0), 26.0, Color(0.02, 0.04, 0.09, 0.34 * moon_alpha))
-	for i in 9:
+	for i in 6:
 		var cloud_x := center_x - 720.0 + fmod(float(i) * 263.0 + _time * (4.0 + float(i)), 1500.0)
 		var cloud_y := 72.0 + float(i % 4) * 42.0
 		var cloud_alpha := vision_amount * 0.075
-		for puff in 5:
+		for puff in 3:
 			var offset := Vector2(float(puff - 2) * 42.0, sin(float(puff) + float(i)) * 5.0)
 			var center := Vector2(cloud_x, cloud_y) + offset
 			var ellipse := PackedVector2Array()
-			for point_index in 24:
+			for point_index in 14:
 				var angle := TAU * float(point_index) / 24.0
 				ellipse.append(center + Vector2(cos(angle) * 52.0, sin(angle) * 15.0))
 			draw_colored_polygon(ellipse, Color(0.82, 0.88, 1.0, cloud_alpha))
@@ -375,26 +404,26 @@ func _draw_sky() -> void:
 
 
 func _draw_weather() -> void:
-	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var player := _player()
 	if player == null:
 		return
 	var center := player.global_position
 	var base_alpha := maxf(vision_amount, 0.18)
 	if weather == "chuva":
-		for i in 90:
+		for i in 32:
 			var x := center.x - 620.0 + fmod(float(i) * 97.0 + _time * 260.0, 1240.0)
 			var y := fmod(float(i) * 61.0 + _time * 520.0, 760.0) - 40.0
 			draw_line(Vector2(x, y), Vector2(x - 7.0, y + 24.0),
 				Color(0.72, 0.86, 1.0, 0.20 * base_alpha), 1.2, true)
 	elif weather == "folhas":
-		for i in 34:
+		for i in 14:
 			var x := center.x - 620.0 + fmod(float(i) * 137.0 + _time * 34.0, 1240.0)
 			var y := fmod(float(i) * 83.0 + _time * 42.0, 720.0)
 			x += sin(_time * 1.7 + float(i)) * 18.0
 			_draw_leaf(Vector2(x, y), 10.0, _time + float(i),
 				Color(0.72, 0.86, 0.52, 0.34 * base_alpha))
 	elif weather == "vagalumes":
-		for i in 42:
+		for i in 18:
 			var pos := Vector2(
 				center.x - 620.0 + fmod(float(i) * 151.0, 1240.0) + sin(_time * 0.9 + float(i)) * 22.0,
 				180.0 + fmod(float(i) * 67.0, 430.0) + cos(_time * 1.1 + float(i)) * 14.0
@@ -402,3 +431,55 @@ func _draw_weather() -> void:
 			var glow := 0.35 + 0.65 * pow(0.5 + 0.5 * sin(_time * 2.4 + float(i) * 1.7), 2.0)
 			draw_circle(pos, 5.5, Color(0.82, 1.0, 0.55, 0.10 * glow))
 			draw_circle(pos, 1.8, Color(0.92, 1.0, 0.66, 0.72 * glow))
+
+
+func _draw_props() -> void:
+	# Identidade por fase com poucos traços: poste, cerca, placa, cristal,
+	# poça ou sino distante, só perto da câmera.
+	var range_x := _visible_x_range()
+	var spacing := 460.0
+	var start_index := int(maxf(range_x.x, 0.0) / spacing)
+	for index in range(start_index, start_index + 4):
+		var x := 260.0 + float(index) * spacing + _hash01(index * 19 + level_id) * 90.0
+		if x > level_width - 120.0 or not _x_visible(x, 120.0):
+			continue
+		var base := Vector2(x, 535.0 + sin(float(index) * 1.7) * 18.0)
+		var reveal := EchoReveal.strongest_at(_pulses, base + Vector2(0.0, -70.0))
+		var alpha := _vision_alpha(reveal, 0.62, base + Vector2(0.0, -70.0))
+		if alpha <= 0.015:
+			continue
+		var color: Color = reveal["color"]
+		var line := _with_alpha(color, alpha)
+		match level_id:
+			1, 3:
+				# Cerca de jardim/bosque.
+				for post in 4:
+					var px := base.x + float(post - 1) * 34.0
+					draw_line(Vector2(px, base.y), Vector2(px, base.y - 58.0), line, 4.0, true)
+				draw_line(base + Vector2(-58.0, -42.0), base + Vector2(78.0, -36.0), line, 3.0, true)
+			2, 8:
+				# Poste torto com halo.
+				draw_line(base, base + Vector2(8.0, -150.0), line, 5.0, true)
+				draw_line(base + Vector2(8.0, -150.0), base + Vector2(42.0, -142.0), line, 4.0, true)
+				draw_circle(base + Vector2(48.0, -138.0), 22.0, Color(1.0, 0.86, 0.55, alpha * 0.16))
+				draw_circle(base + Vector2(48.0, -138.0), 7.0, Color(1.0, 0.90, 0.62, alpha))
+			4:
+				# Poça que reflete o eco.
+				draw_arc(base, 58.0, 0.08, PI - 0.08, 20, Color(0.62, 0.82, 1.0, alpha * 0.8), 2.0, true)
+				draw_line(base + Vector2(-42.0, 8.0), base + Vector2(42.0, 8.0), Color(0.62, 0.82, 1.0, alpha * 0.45), 2.0, true)
+			6, 9, 10:
+				# Sino distante em arco.
+				draw_line(base + Vector2(-42.0, 0.0), base + Vector2(-42.0, -132.0), line, 5.0, true)
+				draw_line(base + Vector2(42.0, 0.0), base + Vector2(42.0, -132.0), line, 5.0, true)
+				draw_arc(base + Vector2(0.0, -132.0), 42.0, PI, TAU, 18, line, 4.0, true)
+				var swing := sin(_time * 1.4 + float(index)) * 7.0
+				draw_circle(base + Vector2(swing, -96.0), 15.0, Color(theme_tint.r, theme_tint.g, theme_tint.b, alpha * 0.75))
+			_:
+				# Cristal de eco.
+				draw_colored_polygon(PackedVector2Array([
+					base + Vector2(-20.0, 0.0), base + Vector2(0.0, -92.0), base + Vector2(22.0, 0.0),
+				]), Color(theme_tint.r, theme_tint.g, theme_tint.b, alpha * 0.42))
+				draw_polyline(PackedVector2Array([
+					base + Vector2(-20.0, 0.0), base + Vector2(0.0, -92.0),
+					base + Vector2(22.0, 0.0), base + Vector2(-20.0, 0.0),
+				]), line, 2.0, true)
