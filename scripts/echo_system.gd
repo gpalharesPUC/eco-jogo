@@ -5,17 +5,16 @@ extends Node2D
 ## Segure ESPAÇO: Theo carrega o som; ao soltar, o eco vai mais longe,
 ## dura mais e exige recarga maior. O mesmo vale para clique/toque segurado.
 ##
-## FASE 1 (valores atuais): alcance 250, duração 1.5 s, cor branca.
-## FASE 2 (sugestão): echo_range = 320, echo_duration = 2.1,
-##                    echo_color = azul-ciano bem claro.
-## FASE 3 (sugestão): echo_range = 410, echo_duration = 2.8,
-##                    echo_color = dourado pálido, cooldown menor.
+## Campanha inicial: a visão cai de 85% para 0% em 5 fases, enquanto o
+## eco cresce de 220 px/1,25 s para 365 px/2,10 s. Os valores de cada fase
+## ficam em scripts/level_data.gd e são aplicados por configure_for_level().
 ## Você pode mudar esses valores no Inspetor, sem mexer no código.
 
 const EchoReveal := preload("res://scripts/echo_reveal.gd")
 
 signal status_changed(text: String, charge: float, ready: bool)
 signal pulse_emitted(strength: float)
+signal pulse_details(origin: Vector2, max_range: float, strength: float)
 
 @export_group("Eco da fase atual")
 @export var echo_range := 250.0
@@ -122,6 +121,16 @@ func emit_from(origin: Vector2, max_range: float, duration: float, strength: flo
 	_schedule_returns(origin, max_range, strength, true)
 
 
+func configure_for_level(data: Dictionary) -> void:
+	echo_range = float(data.get("echo_range", echo_range))
+	echo_duration = float(data.get("echo_duration", echo_duration))
+	echo_color = data.get("echo_color", echo_color)
+	echo_cooldown = float(data.get("cooldown", echo_cooldown))
+	charged_echo_range = float(data.get("charged_range", charged_echo_range))
+	charged_echo_duration = float(data.get("charged_duration", charged_echo_duration))
+	_emit_status(true)
+
+
 func is_ready() -> bool:
 	return _cooldown_remaining <= 0.0 and not _charging
 
@@ -182,6 +191,9 @@ func _create_pulse(
 		node.call("receive_pulse", origin, max_range, duration, color, strength, pulse_speed)
 	for node in get_tree().get_nodes_in_group("echo_points"):
 		node.call("receive_pulse", origin, max_range, duration, color, strength, pulse_speed)
+	for node in get_tree().get_nodes_in_group("echo_interactables"):
+		node.call("receive_pulse", origin, max_range, duration, color, strength, pulse_speed)
+	pulse_details.emit(origin, max_range, strength)
 
 
 func _schedule_returns(

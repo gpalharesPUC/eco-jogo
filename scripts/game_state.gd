@@ -1,0 +1,66 @@
+extends Node
+## Estado global da campanha: fase atual, desbloqueios e fragmentos.
+## Salva em user://eco_save.cfg, sem depender de conta ou internet.
+
+const SAVE_PATH := "user://eco_save.cfg"
+const TOTAL_LEVELS := 5
+
+var current_level := 1
+var unlocked_level := 1
+var completed_levels: Dictionary = {}
+var shards_by_level: Dictionary = {}
+
+
+func _ready() -> void:
+	load_progress()
+
+
+func load_progress() -> void:
+	var config := ConfigFile.new()
+	var error := config.load(SAVE_PATH)
+	if error != OK:
+		return
+	current_level = clampi(int(config.get_value("campaign", "current_level", 1)), 1, TOTAL_LEVELS)
+	unlocked_level = clampi(int(config.get_value("campaign", "unlocked_level", 1)), 1, TOTAL_LEVELS)
+	completed_levels = config.get_value("campaign", "completed_levels", {})
+	shards_by_level = config.get_value("campaign", "shards_by_level", {})
+
+
+func save_progress() -> void:
+	var config := ConfigFile.new()
+	config.set_value("campaign", "current_level", current_level)
+	config.set_value("campaign", "unlocked_level", unlocked_level)
+	config.set_value("campaign", "completed_levels", completed_levels)
+	config.set_value("campaign", "shards_by_level", shards_by_level)
+	config.save(SAVE_PATH)
+
+
+func start_level(level_id: int) -> void:
+	current_level = clampi(level_id, 1, TOTAL_LEVELS)
+	save_progress()
+	get_tree().change_scene_to_file("res://scenes/campaign_level.tscn")
+
+
+func complete_level(level_id: int, shards: int) -> void:
+	completed_levels[str(level_id)] = true
+	var previous_shards := int(shards_by_level.get(str(level_id), 0))
+	shards_by_level[str(level_id)] = maxi(previous_shards, shards)
+	unlocked_level = maxi(unlocked_level, mini(level_id + 1, TOTAL_LEVELS))
+	current_level = mini(level_id + 1, TOTAL_LEVELS)
+	save_progress()
+
+
+func is_unlocked(level_id: int) -> bool:
+	return level_id <= unlocked_level
+
+
+func is_completed(level_id: int) -> bool:
+	return bool(completed_levels.get(str(level_id), false))
+
+
+func reset_progress() -> void:
+	current_level = 1
+	unlocked_level = 1
+	completed_levels.clear()
+	shards_by_level.clear()
+	save_progress()

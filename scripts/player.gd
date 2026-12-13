@@ -21,6 +21,7 @@ signal cane_tapped
 
 var facing := 1.0
 var controls_locked := false
+var vision_amount := 0.0
 var touch_axis := 0.0
 
 var _time := 0.0
@@ -116,6 +117,11 @@ func set_charge_visual(value: float) -> void:
 	_charge_target = clampf(value, 0.0, 1.0)
 
 
+func set_vision_amount(value: float) -> void:
+	vision_amount = clampf(value, 0.0, 1.0)
+	queue_redraw()
+
+
 func set_controls_locked(value: bool) -> void:
 	controls_locked = value
 	if value:
@@ -158,6 +164,10 @@ func _update_animation(delta: float) -> void:
 		_walk_cycle = lerpf(_walk_cycle, nearest, minf(delta * 7.0, 1.0))
 
 	var alive_dust: Array = []
+	if is_on_floor() and absf(velocity.x) > 35.0:
+		var ripple_phase := fmod(_walk_cycle, PI) / PI
+		draw_arc(Vector2(0.0, 1.0), lerpf(7.0, 24.0, ripple_phase), PI * 1.04, PI * 1.96, 24,
+			Color(1.0, 1.0, 1.0, (1.0 - ripple_phase) * 0.16), 1.2, true)
 	for particle in _landing_dust:
 		particle["age"] = float(particle["age"]) + delta
 		particle["position"] = particle["position"] + particle["velocity"] * delta
@@ -205,9 +215,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, bob), 0.0, Vector2(scale_x, scale_y))
 
 	_draw_scarf(lean, speed_ratio)
+	_draw_backpack_and_coat_tail(lean, speed_ratio, grounded)
 	_draw_legs(grounded, speed_ratio)
 	_draw_torso_and_arms(lean, grounded, speed_ratio)
 	_draw_head(lean)
+	_draw_breath(lean)
 	_draw_cane(lean, grounded, speed_ratio)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -223,6 +235,10 @@ func _draw_shadow_and_dust() -> void:
 	draw_colored_polygon(shadow, Color(0.0, 0.0, 0.0, shadow_alpha))
 	draw_polyline(shadow, Color(1.0, 1.0, 1.0, 0.10), 1.0, true)
 
+	if is_on_floor() and absf(velocity.x) > 35.0:
+		var ripple_phase := fmod(_walk_cycle, PI) / PI
+		draw_arc(Vector2(0.0, 1.0), lerpf(7.0, 24.0, ripple_phase), PI * 1.04, PI * 1.96, 24,
+			Color(1.0, 1.0, 1.0, (1.0 - ripple_phase) * 0.16), 1.2, true)
 	for particle in _landing_dust:
 		var age_ratio := float(particle["age"]) / float(particle["life"])
 		var alpha := (1.0 - age_ratio) * 0.42
@@ -265,6 +281,16 @@ func _draw_scarf(lean: float, speed_ratio: float) -> void:
 	draw_polyline(points, Color(0.48, 0.58, 0.72, 0.30), 6.5, true)
 	draw_polyline(points, Color(0.66, 0.74, 0.86, 0.82), 3.2, true)
 	draw_circle(points[points.size() - 1], 2.5, Color(1.0, 1.0, 1.0, 0.9))
+	var second := PackedVector2Array()
+	for i in 7:
+		var p := float(i) / 6.0
+		second.append(neck + Vector2(-facing * p * (17.0 + speed_ratio * 10.0),
+			4.0 + p * 10.0 + sin(_time * 4.4 - p * 5.0) * (1.0 + p * 2.5)))
+	draw_polyline(second, Color(0.58, 0.68, 0.82, 0.62), 2.4, true)
+	for fringe in 3:
+		var end := points[points.size() - 1]
+		draw_line(end, end + Vector2(-facing * (3.0 + float(fringe)), 4.0 + float(fringe) * 1.5),
+			Color(0.86, 0.92, 1.0, 0.72), 1.1, true)
 
 
 func _draw_legs(grounded: bool, speed_ratio: float) -> void:
@@ -359,12 +385,23 @@ func _draw_head(lean: float) -> void:
 	hair.append(head_center + Vector2(-facing * 4.0, -4.0))
 	hair.append(head_center + Vector2(-facing * 9.0, -2.0))
 	draw_colored_polygon(hair, Color(0.07, 0.09, 0.13, 0.98))
-	draw_polyline(hair, Color(0.96, 0.98, 1.0, 0.88), 1.35, true)
+	draw_polyline(hair, Color(0.96, 0.98, 1.0, 0.48), 1.15, true)
 
-	# Olho fechado: uma linha calma. Theo escuta o mundo.
+	# O olho abre menos a cada fase. Na Fase 5, só resta a linha fechada.
 	var eye_center := head_center + Vector2(facing * 4.2, 0.5)
-	draw_arc(eye_center, 3.2, PI * 0.12, PI * 0.88, 12,
-		Color(0.05, 0.07, 0.10, 0.92), 1.45, true)
+	var blink := 1.0
+	if fmod(_time, 3.7) > 3.52:
+		blink = 0.08
+	var openness := vision_amount * blink
+	if openness > 0.10:
+		draw_circle(eye_center, 2.7, Color(0.96, 0.98, 1.0, 0.96))
+		draw_circle(eye_center + Vector2(facing * 0.7, 0.0), lerpf(0.7, 1.45, openness),
+			Color(0.04, 0.06, 0.10, 0.96))
+		draw_arc(eye_center, 3.2, PI * 1.08, PI * 1.92, 12,
+			Color(0.05, 0.07, 0.10, 0.82), 1.25, true)
+	else:
+		draw_arc(eye_center, 3.2, PI * 0.12, PI * 0.88, 12,
+			Color(0.05, 0.07, 0.10, 0.92), 1.45, true)
 	# Nariz, boca e orelha em traços mínimos.
 	draw_line(head_center + Vector2(facing * 9.2, 1.5),
 		head_center + Vector2(facing * 10.4, 3.2),
@@ -394,6 +431,10 @@ func _draw_cane(lean: float, grounded: bool, speed_ratio: float) -> void:
 	draw_arc(hand + Vector2(-facing * 2.0, -2.0), 4.2,
 		PI * 0.75, PI * 1.95, 14, Color(1.0, 1.0, 1.0, 0.92), 1.7, true)
 	draw_circle(tip, 2.1, Color(1.0, 1.0, 1.0, 0.95))
+	if grounded and speed_ratio > 0.04:
+		var sweep := sin(_walk_cycle) * 0.22
+		draw_arc(hand, hand.distance_to(tip), PI * 0.38 + sweep, PI * 0.62 + sweep, 24,
+			Color(1.0, 1.0, 1.0, 0.10), 1.2, true)
 	if grounded and tap < 0.8 and speed_ratio > 0.04:
 		draw_arc(tip, 7.0, PI * 1.08, PI * 1.92, 18,
 			Color(1.0, 1.0, 1.0, 0.28), 1.2, true)
@@ -409,3 +450,53 @@ func _draw_limb(start: Vector2, middle: Vector2, end: Vector2, color: Color, wid
 func _draw_shoe(foot: Vector2, color: Color) -> void:
 	draw_line(foot + Vector2(-facing * 3.0, 0.0), foot + Vector2(facing * 6.0, 0.0),
 		color, 3.2, true)
+
+
+func _draw_backpack_and_coat_tail(lean: float, speed_ratio: float, grounded: bool) -> void:
+	var sway := sin(_time * 3.1) * 1.6 - facing * speed_ratio * 3.0
+	var pack_center := Vector2(lean - facing * 10.0 + sway * 0.35, -36.0)
+	var pack := PackedVector2Array([
+		pack_center + Vector2(-facing * 6.0, -9.0),
+		pack_center + Vector2(facing * 5.0, -10.0),
+		pack_center + Vector2(facing * 6.0, 9.0),
+		pack_center + Vector2(-facing * 5.0, 10.0),
+	])
+	draw_colored_polygon(pack, Color(0.10, 0.14, 0.20, 0.96))
+	draw_polyline(PackedVector2Array([pack[0], pack[1], pack[2], pack[3], pack[0]]),
+		Color(0.82, 0.89, 0.98, 0.72), 1.4, true)
+	draw_line(pack_center + Vector2(-facing * 5.0, -2.0),
+		pack_center + Vector2(facing * 5.0, -2.0),
+		Color(0.72, 0.80, 0.92, 0.48), 1.2, true)
+	# Fita do irmão presa na mochila: pequena, mas sempre visível.
+	var ribbon_base := pack_center + Vector2(-facing * 5.0, -8.0)
+	var ribbon := PackedVector2Array()
+	for i in 6:
+		var p := float(i) / 5.0
+		ribbon.append(ribbon_base + Vector2(-facing * p * 13.0,
+			p * 8.0 + sin(_time * 4.8 - p * 5.0) * (0.8 + p * 2.4)))
+	draw_polyline(ribbon, Color(1.0, 1.0, 1.0, 0.86), 2.2, true)
+
+	var tail_wave := sin(_time * 4.2) * (1.2 + speed_ratio * 2.2)
+	var tail := PackedVector2Array([
+		Vector2(lean - facing * 8.0, -28.0),
+		Vector2(lean - facing * (14.0 + speed_ratio * 7.0), -16.0 + tail_wave),
+		Vector2(lean - facing * 7.0, -20.0),
+	])
+	if not grounded:
+		tail[1].y += clampf(velocity.y * 0.018, -4.0, 7.0)
+	draw_colored_polygon(tail, Color(0.13, 0.18, 0.25, 0.94))
+	draw_polyline(tail, Color(0.82, 0.89, 0.98, 0.58), 1.2, true)
+
+
+func _draw_breath(lean: float) -> void:
+	# Respiração visível no frio, mais forte quando Theo carrega o eco.
+	var cycle := fmod(_time * 0.42, 1.0)
+	if cycle > 0.42 and _charge_visual < 0.05:
+		return
+	var strength := maxf(1.0 - cycle / 0.42, _charge_visual)
+	var mouth := Vector2(lean + facing * 12.0, -46.0)
+	for i in 4:
+		var p := float(i) / 3.0
+		var pos := mouth + Vector2(facing * (5.0 + p * 15.0 * strength),
+			-p * 4.0 + sin(_time * 2.0 + float(i)) * 1.2)
+		draw_circle(pos, lerpf(1.6, 4.2, p), Color(0.92, 0.96, 1.0, 0.10 * strength * (1.0 - p)))

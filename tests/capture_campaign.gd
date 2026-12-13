@@ -1,0 +1,48 @@
+extends SceneTree
+## Capturas para inspeção visual da campanha.
+
+func _initialize() -> void:
+	_run()
+
+
+func _save(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	image.save_png(path)
+	print("CAPTURED ", path, " ", image.get_size())
+
+
+func _run() -> void:
+	await process_frame
+	var game_state := root.get_node("GameState")
+	var menu: Node = load("res://scenes/main_menu.tscn").instantiate()
+	root.add_child(menu)
+	await create_timer(0.8).timeout
+	await _save("/tmp/eco-campanha-menu.png")
+	menu.queue_free()
+	await process_frame
+
+	for level_id in [1, 3, 5]:
+		game_state.set("current_level", level_id)
+		var level: Node = load("res://scenes/campaign_level.tscn").instantiate()
+		root.add_child(level)
+		await create_timer(0.35).timeout
+		level.call("_close_intro")
+		var player := level.get("player") as CharacterBody2D
+		var positions := {1: Vector2(760.0, 500.0), 3: Vector2(1750.0, 465.0), 5: Vector2(1830.0, 465.0)}
+		player.global_position = positions[level_id]
+		player.velocity = Vector2.ZERO
+		var camera := level.get("camera") as Camera2D
+		camera.position = Vector2(player.global_position.x + 80.0, 360.0)
+		await create_timer(0.25).timeout
+		(level.get("echo_system") as Node).call("emit_free_pulse", 0.85)
+		await create_timer(0.38).timeout
+		await _save("/tmp/eco-campanha-fase%d.png" % level_id)
+		if level_id == 3:
+			(level.get("memory_map") as Control).call("discover_circle", Vector2(1675.0, 400.0), 5000.0)
+			level.call("_toggle_map")
+			await create_timer(0.25).timeout
+			await _save("/tmp/eco-campanha-mapa.png")
+		level.queue_free()
+		await process_frame
+	quit(0)

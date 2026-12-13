@@ -327,3 +327,94 @@ func _syllable_envelope(progress: float) -> float:
 	var attack := clampf(progress / 0.16, 0.0, 1.0)
 	var release := clampf((1.0 - progress) / 0.34, 0.0, 1.0)
 	return attack * attack * (3.0 - 2.0 * attack) * release
+
+
+## Sino de puzzle. Cada material tem altura própria; step sobe na sequência.
+func get_bell(material_name: String, step: int = 0) -> AudioStreamWAV:
+	var key := "bell_%s_%d" % [material_name, step]
+	if _cache.has(key):
+		return _cache[key]
+	var base_frequency := 620.0
+	match material_name:
+		"madeira":
+			base_frequency = 392.0
+		"metal":
+			base_frequency = 880.0
+		"folhas":
+			base_frequency = 523.0
+		_:
+			base_frequency = 659.0
+	base_frequency *= pow(2.0, float(step) / 12.0)
+	var duration := 1.15
+	var samples := _empty_samples(duration)
+	var phases := [0.0, 0.0, 0.0, 0.0]
+	var ratios := [1.0, 2.02, 2.74, 3.76]
+	var gains := [0.52, 0.28, 0.16, 0.08]
+	for i in samples.size():
+		var t := float(i) / SAMPLE_RATE
+		var p := t / duration
+		var value := 0.0
+		for harmonic in ratios.size():
+			phases[harmonic] += TAU * base_frequency * ratios[harmonic] / SAMPLE_RATE
+			value += sin(phases[harmonic]) * gains[harmonic] * exp(-3.4 * p * (1.0 + float(harmonic) * 0.35))
+		var strike := _rng.randf_range(-1.0, 1.0) * exp(-90.0 * t) * 0.22
+		samples[i] = (value + strike) * _percussion_envelope(p, 0.004) * 0.78
+	var stream := _samples_to_wav(samples)
+	_cache[key] = stream
+	return stream
+
+
+func get_success() -> AudioStreamWAV:
+	return _get_melody("success", [523.25, 659.25, 783.99], 0.16, 0.42)
+
+
+func get_error() -> AudioStreamWAV:
+	return _get_melody("error", [220.0, 196.0], 0.20, 0.36)
+
+
+func get_shard() -> AudioStreamWAV:
+	return _get_melody("shard", [987.77, 1318.51], 0.13, 0.34)
+
+
+func get_door() -> AudioStreamWAV:
+	var key := "door"
+	if _cache.has(key):
+		return _cache[key]
+	var duration := 1.25
+	var samples := _empty_samples(duration)
+	var phase := 0.0
+	var low_noise := 0.0
+	for i in samples.size():
+		var t := float(i) / SAMPLE_RATE
+		var p := t / duration
+		var frequency := lerpf(72.0, 46.0, p)
+		phase += TAU * frequency / SAMPLE_RATE
+		low_noise = lerpf(low_noise, _rng.randf_range(-1.0, 1.0), 0.035)
+		var grind := low_noise * 0.52 * sin(PI * clampf(p, 0.0, 1.0))
+		var rumble := sin(phase) * 0.42 * sin(PI * clampf(p, 0.0, 1.0))
+		samples[i] = grind + rumble
+	var stream := _samples_to_wav(samples)
+	_cache[key] = stream
+	return stream
+
+
+func _get_melody(key: String, frequencies: Array, note_duration: float, gain: float) -> AudioStreamWAV:
+	if _cache.has(key):
+		return _cache[key]
+	var duration := note_duration * float(frequencies.size()) + 0.35
+	var samples := _empty_samples(duration)
+	for note_index in frequencies.size():
+		var start := int(float(note_index) * note_duration * SAMPLE_RATE)
+		var phase := 0.0
+		var note_samples := int((note_duration + 0.35) * SAMPLE_RATE)
+		for offset in note_samples:
+			var index := start + offset
+			if index >= samples.size():
+				break
+			var t := float(offset) / SAMPLE_RATE
+			phase += TAU * float(frequencies[note_index]) / SAMPLE_RATE
+			var envelope := exp(-5.2 * t) * minf(t / 0.012, 1.0)
+			samples[index] += (sin(phase) * 0.72 + sin(phase * 2.0) * 0.18) * envelope * gain
+	var stream := _samples_to_wav(samples)
+	_cache[key] = stream
+	return stream

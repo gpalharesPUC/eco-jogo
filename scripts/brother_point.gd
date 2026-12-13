@@ -9,6 +9,9 @@ const EchoReveal := preload("res://scripts/echo_reveal.gd")
 
 signal reached
 
+var vision_amount := 0.0
+var theme_color := Color.WHITE
+
 var _pulses: Array = []
 var _time := 0.0
 var _activated := false
@@ -42,7 +45,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _activated:
 		_activation_time += delta
-	if not _pulses.is_empty() or _activated:
+	if not _pulses.is_empty() or _activated or vision_amount > 0.01:
 		_pulses = EchoReveal.clean_pulses(_pulses)
 		queue_redraw()
 
@@ -57,6 +60,10 @@ func _on_body_entered(body: Node2D) -> void:
 func _draw() -> void:
 	var reveal := EchoReveal.strongest_at(_pulses, global_position + Vector2(35.0, -62.0))
 	var alpha := float(reveal["alpha"])
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player != null and vision_amount > 0.0:
+		var distance := player.global_position.distance_to(global_position)
+		alpha = maxf(alpha, vision_amount * clampf(1.0 - distance / 900.0, 0.0, 1.0))
 	if _activated:
 		# Na sequência final, a lembrança fica um pouco mais presente,
 		# mas continua frágil e distante.
@@ -66,6 +73,8 @@ func _draw() -> void:
 		return
 
 	var color: Color = reveal["color"]
+	if float(reveal["alpha"]) < alpha * 0.65:
+		color = theme_color
 	_draw_footprints(alpha, color)
 	_draw_ribbon(alpha, color)
 	_draw_brother(alpha, color)

@@ -12,6 +12,8 @@ const EchoReveal := preload("res://scripts/echo_reveal.gd")
 @export_enum("pedra", "terra", "madeira", "folhas", "metal") var material_name := "pedra"
 @export var detail_seed := 1
 @export var decoration_amount := 1.0
+@export_range(0.0, 1.0) var vision_amount := 0.0
+@export var theme_tint := Color.WHITE
 
 var _pulses: Array = []
 var _time := 0.0
@@ -49,11 +51,31 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not _pulses.is_empty():
 		_pulses = EchoReveal.clean_pulses(_pulses)
+	if vision_amount > 0.01 or not _pulses.is_empty():
 		queue_redraw()
 
 
+func _reveal_at(local_point: Vector2) -> Dictionary:
+	var global_point := to_global(local_point)
+	var reveal := EchoReveal.strongest_at(_pulses, global_point)
+	var alpha := float(reveal["alpha"])
+	var color: Color = reveal["color"]
+	if vision_amount > 0.0:
+		var player := get_tree().get_first_node_in_group("player") as Node2D
+		if player != null:
+			var distance := player.global_position.distance_to(global_point)
+			var visual_alpha := vision_amount * clampf(1.0 - distance / 900.0, 0.0, 1.0)
+			if visual_alpha > alpha:
+				alpha = visual_alpha
+				color = theme_tint
+				reveal["front"] = 0.0
+	reveal["alpha"] = alpha
+	reveal["color"] = color
+	return reveal
+
+
 func _draw() -> void:
-	if _pulses.is_empty():
+	if _pulses.is_empty() and vision_amount <= 0.01:
 		return
 
 	var half := size * 0.5
@@ -65,7 +87,7 @@ func _draw() -> void:
 		var x0 := -half.x + segment_width * float(i)
 		var x1 := x0 + segment_width + 1.0
 		var center := Vector2((x0 + x1) * 0.5, -half.y + 10.0)
-		var reveal := EchoReveal.strongest_at(_pulses, to_global(center))
+		var reveal := _reveal_at(center)
 		var alpha := float(reveal["alpha"])
 		if alpha <= 0.012:
 			continue
@@ -84,7 +106,7 @@ func _draw() -> void:
 		var x0 := -half.x + segment_width * float(i)
 		var x1 := x0 + segment_width + 1.0
 		var center := Vector2((x0 + x1) * 0.5, -half.y + 12.0)
-		var reveal := EchoReveal.strongest_at(_pulses, to_global(center))
+		var reveal := _reveal_at(center)
 		var alpha := float(reveal["alpha"])
 		if alpha <= 0.012:
 			continue
@@ -299,7 +321,7 @@ func _draw_revealed_dust(half: Vector2) -> void:
 		)
 		local.x += sin(_time * 0.55 + float(i) * 1.7) * 5.0
 		local.y += cos(_time * 0.42 + float(i)) * 3.0
-		var reveal := EchoReveal.strongest_at(_pulses, to_global(local))
+		var reveal := _reveal_at(local)
 		var alpha := float(reveal["alpha"])
 		if alpha <= 0.03:
 			continue
