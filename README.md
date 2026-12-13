@@ -4,13 +4,11 @@
 
 Este jogo foi desenvolvido com ajuda de inteligência artificial: a ideia, a direção, as decisões de design e os testes são do **Gustavo**, e o código, os desenhos gerados por código, os sons procedurais e os textos foram produzidos em colaboração com a **Muse** (assistente de IA da Meta), em ciclos de pedido, teste e correção. Nada aqui finge ser trabalho 100% manual — o histórico de commits mostra a evolução versão a versão.
 
-## ▶ Jogar agora no navegador
+## Baixar e jogar
 
-### **[gpalharesPUC.github.io/eco-jogo](https://gpalharesPUC.github.io/eco-jogo/)**
+**[Baixar o jogo (Releases)](https://github.com/gpalharesPUC/eco-jogo/releases)** — baixe o `ECO-v0.4.6-Windows.zip`, extraia e abra o `ECO.exe`. Não precisa baixar o código nem instalar o Godot.
 
-Sem baixar nada, sempre na versão mais nova — cada atualização publicada aqui entra no link automaticamente.
-
-Prefere baixar? **[Baixar o jogo (Releases)](https://github.com/gpalharesPUC/eco-jogo/releases)** — baixe o `ECO-v0.4.6-Windows.zip`, extraia e abra o `ECO.exe`. Não precisa baixar o código nem instalar o Godot.
+A versão de navegador foi aposentada: o desenho por código pesava demais e ficava injogável. O executável do Windows roda a 60 FPS.
 
 **Theo aprende a enxergar ouvindo.**
 
