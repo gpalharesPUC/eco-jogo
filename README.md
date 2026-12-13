@@ -1,4 +1,4 @@
-# ECO — campanha em 21 fases (v0.4 com boss)
+# ECO — campanha em 21 fases (v0.4.1 com boss)
 
 **Theo aprende a enxergar ouvindo.**
 
@@ -10,7 +10,7 @@ Projeto em **Godot 4 + GDScript**, sem plugins, sem imagens externas e sem arqui
 
 ### Jeito fácil: executável Windows
 
-Extraia **ECO-v0.4-Windows.zip** e abra **ECO.exe**. Não precisa instalar nem abrir o Godot.
+Extraia **ECO-v0.4.1-Windows.zip** e abra **ECO.exe**. Não precisa instalar nem abrir o Godot.
 
 ### Jeito de desenvolvimento: projeto no Godot
 

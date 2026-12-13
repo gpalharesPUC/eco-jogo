@@ -28,9 +28,9 @@ void fragment() {
 	vec2 centered = UV - vec2(0.5, 0.52);
 	centered.x *= 1.35;
 	float dist = length(centered);
-	float tunnel_radius = mix(0.14, 0.94, pow(vision_amount, 0.72));
+	float tunnel_radius = mix(0.42, 0.94, pow(vision_amount, 0.72));
 	float tunnel = smoothstep(tunnel_radius, tunnel_radius + mix(0.10, 0.38, vision_amount), dist);
-	float alpha = tunnel * mix(1.0, 0.16, vision_amount);
+	float alpha = tunnel * mix(0.58, 0.16, vision_amount);
 	if (vision_amount > 0.05 && vision_amount < 0.30) {
 		float flicker = smoothstep(0.86, 1.0, sin(time_value * 1.7 + sin(time_value * 4.3))) * 0.14;
 		alpha += flicker * smoothstep(0.05, 0.55, dist);

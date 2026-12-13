@@ -4,6 +4,11 @@ Histórico reconstruído a partir dos pacotes de cada entrega
 (13/12/2026). A partir daqui, cada atualização entra como
 commit novo e cada versão jogável ganha uma tag.
 
+## v0.4.1 — 13/12/2026
+- Correção: túnel de visão não apaga mais o eco nas bordas da tela
+- Alcance do eco +45% e duração maior em todas as fases
+  (Fase 5: 365→530 px, eco forte 540→785 px)
+
 ## v0.4.0 — 13/12/2026
 - Fases 11–20 com rotas frente/sobe/volta e complexidade crescente
 - Sombras do Silêncio (eco carregado atordoa) e zonas de silêncio

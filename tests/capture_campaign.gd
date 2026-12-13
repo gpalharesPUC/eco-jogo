@@ -36,14 +36,14 @@ func _run() -> void:
 	tutorial_level.queue_free()
 	await process_frame
 
-	for level_id in [1, 15, 21]:
+	for level_id in [5, 15, 21]:
 		game_state.set("current_level", level_id)
 		var level: Node = load("res://scenes/campaign_level.tscn").instantiate()
 		root.add_child(level)
 		await create_timer(0.35).timeout
 		level.call("_close_intro")
 		var player := level.get("player") as CharacterBody2D
-		var positions := {1: Vector2(760.0, 500.0), 15: Vector2(2000.0, 415.0), 21: Vector2(1930.0, 540.0)}
+		var positions := {5: Vector2(420.0, 500.0), 15: Vector2(2000.0, 415.0), 21: Vector2(1930.0, 540.0)}
 		player.global_position = positions[level_id]
 		player.velocity = Vector2.ZERO
 		var camera := level.get("camera") as Camera2D

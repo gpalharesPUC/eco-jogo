@@ -1,19 +1,6 @@
-# Godot 4
+# Arquivos gerados pelo Godot
 .godot/
-*.tmp
 
-# Builds exportadas (vão para Releases/itch.io, não para o Git)
+# Builds locais
 build/
-export/
-*.exe
-*.pck
-*.wasm
-
-# Sistema/editor
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-# Screenshots de documentação não são assets do jogo
-docs/**/*.import
+exports/
