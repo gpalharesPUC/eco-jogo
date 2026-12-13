@@ -1,5 +1,9 @@
 # Changelog do ECO
 
+## v0.4.3 — 2026-12-13
+
+- Correção: nas fases 5 a 10 a parede final ficava antes do objetivo e impedia finalizar a fase; parede movida pra depois do ponto do irmão e chão final da Fase 5 estendido.
+
 ## v0.4.2 — 2026-12-13
 
 - Créditos no menu principal deixando claro que o jogo foi feito com IA (ideia e direção de Gustavo, código e arte em colaboração com a Muse).

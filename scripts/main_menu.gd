@@ -111,7 +111,7 @@ func _build_ui() -> void:
 	var title := _label("ECO", 48, Color.WHITE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(title)
-	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.4.2 • 21 fases + boss", 20, Color(0.84, 0.91, 1.0))
+	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.4.3 • 21 fases + boss", 20, Color(0.84, 0.91, 1.0))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(subtitle)
 	# Transparência: deixar claro, dentro do jogo, que foi feito com IA.

@@ -365,9 +365,9 @@ static func _level_5() -> Dictionary:
 			_platform(1090, 500, 300, 70, "pedra", 191, 0.55),
 			_platform(1460, 550, 320, 70, "madeira", 193, 0.7),
 			_platform(1830, 500, 300, 70, "folhas", 197, 0.85),
-			_platform(2850, 500, 620, 70, "terra", 199),
+			_platform(2950, 500, 820, 70, "terra", 199),
 			_platform(45, 425, 42, 230, "pedra", 211, 0.0),
-			_platform(3195, 395, 42, 280, "pedra", 223, 0.0),
+			_platform(3555, 395, 42, 280, "pedra", 223, 0.0),
 		],
 		"checkpoints": [
 			_checkpoint(0, Vector2(150, 540), "Sem olhos. Só o eco."),
@@ -418,7 +418,7 @@ static func _level_6() -> Dictionary:
 			_platform(1080, 500, 300, 70, "metal", 239, 0.35), _platform(1430, 550, 300, 70, "folhas", 241, 0.8),
 			_platform(1780, 500, 300, 70, "pedra", 251, 0.5), _platform(2130, 550, 300, 70, "madeira", 257, 0.65),
 			_platform(2480, 500, 300, 70, "metal", 263, 0.35), _platform(3350, 500, 760, 70, "pedra", 269, 0.5),
-			_platform(45, 425, 42, 230, "pedra", 271, 0.0), _platform(3565, 395, 42, 280, "pedra", 277, 0.0),
+			_platform(45, 425, 42, 230, "pedra", 271, 0.0), _platform(3905, 395, 42, 280, "pedra", 277, 0.0),
 		],
 		"checkpoints": [
 			_checkpoint(0, Vector2(150, 540), "Quatro sinos. Guarde cada posição no mapa."),
@@ -466,7 +466,7 @@ static func _level_7() -> Dictionary:
 			_platform(250, 585, 500, 90, "terra", 281), _platform(760, 545, 300, 70, "pedra", 283, 0.5),
 			_platform(1500, 500, 340, 70, "madeira", 293, 0.65), _platform(2050, 550, 320, 70, "folhas", 307, 0.8),
 			_platform(2780, 500, 340, 70, "metal", 311, 0.35), _platform(3500, 500, 800, 70, "pedra", 313, 0.5),
-			_platform(45, 425, 42, 230, "pedra", 317, 0.0), _platform(3715, 395, 42, 280, "pedra", 331, 0.0),
+			_platform(45, 425, 42, 230, "pedra", 317, 0.0), _platform(4055, 395, 42, 280, "pedra", 331, 0.0),
 		],
 		"checkpoints": [
 			_checkpoint(0, Vector2(150, 540), "O eco pode sustentar uma plataforma por pouco tempo."),
@@ -512,7 +512,7 @@ static func _level_8() -> Dictionary:
 			_platform(1200, 500, 320, 70, "folhas", 349, 0.8), _platform(1900, 550, 340, 70, "pedra", 353, 0.5),
 			_platform(2320, 500, 320, 70, "metal", 359, 0.35), _platform(3050, 500, 340, 70, "madeira", 367, 0.65),
 			_platform(3650, 500, 800, 70, "pedra", 373, 0.5),
-			_platform(45, 425, 42, 230, "pedra", 379, 0.0), _platform(3865, 395, 42, 280, "pedra", 383, 0.0),
+			_platform(45, 425, 42, 230, "pedra", 379, 0.0), _platform(4205, 395, 42, 280, "pedra", 383, 0.0),
 		],
 		"checkpoints": [
 			_checkpoint(0, Vector2(150, 540), "Escute o vento antes de pular."),
@@ -559,7 +559,7 @@ static func _level_9() -> Dictionary:
 			_platform(1100, 505, 300, 70, "metal", 401, 0.35), _platform(1460, 450, 300, 70, "folhas", 409, 0.8),
 			_platform(1820, 505, 300, 70, "madeira", 419, 0.65), _platform(2180, 450, 300, 70, "pedra", 421, 0.5),
 			_platform(2900, 450, 340, 70, "metal", 431, 0.35), _platform(3650, 420, 900, 70, "pedra", 433, 0.5),
-			_platform(45, 445, 42, 230, "pedra", 439, 0.0), _platform(4015, 300, 42, 280, "pedra", 443, 0.0),
+			_platform(45, 445, 42, 230, "pedra", 439, 0.0), _platform(4355, 300, 42, 280, "pedra", 443, 0.0),
 		],
 		"checkpoints": [
 			_checkpoint(0, Vector2(150, 560), "A torre sobe. O mapa guarda a altura."),
@@ -608,7 +608,7 @@ static func _level_10() -> Dictionary:
 			_platform(1120, 495, 300, 70, "metal", 461, 0.35), _platform(1480, 545, 300, 70, "madeira", 463, 0.65),
 			_platform(1840, 495, 300, 70, "folhas", 467, 0.8), _platform(2550, 500, 340, 70, "pedra", 479, 0.5),
 			_platform(3250, 500, 340, 70, "metal", 487, 0.35), _platform(4050, 485, 900, 70, "terra", 491),
-			_platform(45, 425, 42, 230, "pedra", 499, 0.0), _platform(4365, 380, 42, 280, "pedra", 503, 0.0),
+			_platform(45, 425, 42, 230, "pedra", 499, 0.0), _platform(4655, 380, 42, 280, "pedra", 503, 0.0),
 		],
 		"checkpoints": [
 			_checkpoint(0, Vector2(150, 540), "A catedral escuta de volta."),

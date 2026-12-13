@@ -41,6 +41,22 @@ func _run() -> void:
 	menu.queue_free()
 	await process_frame
 
+	# Regressão v0.4.3: nenhuma parede alta pode ficar antes do objetivo,
+	# senão a fase fica impossível de finalizar (bug das fases 5 a 10).
+	var level_data: GDScript = load("res://scripts/level_data.gd")
+	for summary in level_data.call("get_all_summaries"):
+		var data: Dictionary = level_data.call("get_level", int(summary["id"]))
+		var goal: Vector2 = data["goal"]
+		var blocked := false
+		for platform in data["platforms"]:
+			var pos: Vector2 = platform["position"]
+			var size: Vector2 = platform["size"]
+			if size.x <= 60.0 and size.y >= 200.0 \
+					and pos.x < goal.x and pos.x > goal.x - 400.0 \
+					and pos.y - size.y * 0.5 < goal.y - 130.0:
+				blocked = true
+		_check(not blocked, "Fase %d: objetivo alcançável, sem parede antes dele" % int(summary["id"]))
+
 	# Mini tutorial só sem jogo salvo/progresso.
 	game_state.set("tutorial_seen", false)
 	game_state.set("unlocked_level", 1)
