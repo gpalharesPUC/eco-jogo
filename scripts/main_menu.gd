@@ -17,7 +17,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_redraw_timer -= delta
 	if _redraw_timer <= 0.0:
-		_redraw_timer = 1.0 / 30.0
+		_redraw_timer = 1.0 / 15.0
 		queue_redraw()
 
 
@@ -111,7 +111,7 @@ func _build_ui() -> void:
 	var title := _label("ECO", 48, Color.WHITE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(title)
-	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.4.4 • 21 fases + boss", 20, Color(0.84, 0.91, 1.0))
+	var subtitle := _label("Theo aprende a enxergar ouvindo  •  v0.4.5 • 21 fases + boss", 20, Color(0.84, 0.91, 1.0))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(subtitle)
 	# Transparência: deixar claro, dentro do jogo, que foi feito com IA.

@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 				_mark_discovered()
 	_redraw_timer -= delta
 	if _is_near_player(980.0) and (not _pulses.is_empty() or _activation_flash > 0.0 or _redraw_timer <= 0.0):
-		_redraw_timer = 1.0 / 30.0
+		_redraw_timer = 1.0 / 15.0
 		queue_redraw()
 
 

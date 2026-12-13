@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 		return
 	_redraw_timer -= delta
 	if not _pulses.is_empty() or _redraw_timer <= 0.0:
-		_redraw_timer = 1.0 / 30.0
+		_redraw_timer = 1.0 / 15.0
 		queue_redraw()
 
 

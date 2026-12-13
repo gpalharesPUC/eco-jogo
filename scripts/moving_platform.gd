@@ -83,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	_pulses = EchoReveal.clean_pulses(_pulses)
 	_redraw_timer -= delta
 	if not _pulses.is_empty() or is_active or _redraw_timer <= 0.0:
-		_redraw_timer = 1.0 / 30.0
+		_redraw_timer = 1.0 / 15.0
 		queue_redraw()
 
 

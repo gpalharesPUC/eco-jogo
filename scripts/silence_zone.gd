@@ -24,7 +24,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_redraw_timer -= delta
 	if _redraw_timer <= 0.0 and _is_near_player():
-		_redraw_timer = 1.0 / 20.0
+		_redraw_timer = 1.0 / 15.0
 		queue_redraw()
 
 

@@ -1,5 +1,9 @@
 # Changelog do ECO
 
+## v0.4.5 — 2026-12-13
+
+- Versão web leve: no navegador o jogo roda a 30 FPS estáveis (física 30 Hz, menos raios/partículas do eco e redesenhos ambientes a 15 Hz), corrigindo os 5 FPS no GitHub Pages. Windows continua a 60 FPS.
+
 ## v0.4.4 — 2026-12-13
 
 - Fase 7: plataforma temporária de retorno entre os sinos de madeira e folhas e plataformas temporárias durando mais, pra conseguir voltar se errar a sequência.

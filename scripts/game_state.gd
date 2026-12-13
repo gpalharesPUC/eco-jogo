@@ -14,6 +14,11 @@ var has_save_file := false
 
 
 func _ready() -> void:
+	# No navegador o desenho por código pesa muito mais: limita a 30 FPS
+	# e física a 30 Hz pra ficar fluido em vez de engasgar a 5 FPS.
+	if OS.has_feature("web"):
+		Engine.max_fps = 30
+		Engine.physics_ticks_per_second = 30
 	load_progress()
 
 

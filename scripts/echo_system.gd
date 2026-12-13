@@ -232,7 +232,7 @@ func _schedule_returns(
 
 	var candidates: Array = []
 	var seen := {}
-	var ray_count := 40
+	var ray_count := 24 if OS.has_feature("web") else 40
 	for i in ray_count:
 		var angle := TAU * float(i) / float(ray_count)
 		var direction := Vector2.from_angle(angle)
@@ -398,9 +398,9 @@ func _draw_pulse(pulse: Dictionary) -> void:
 
 	# Anel principal com brilho, corpo e fio claro.
 	var width := lerpf(2.2, 4.6, strength)
-	draw_arc(origin, radius, 0.0, TAU, 72,
+	draw_arc(origin, radius, 0.0, TAU, 40,
 		Color(color.r, color.g, color.b, 0.10 * fade), width * 4.2, true)
-	draw_arc(origin, radius, 0.0, TAU, 72,
+	draw_arc(origin, radius, 0.0, TAU, 40,
 		Color(color.r, color.g, color.b, 0.78 * fade), width, true)
 
 	# Ondas secundárias atrás da frente, como reverberação visual.
@@ -409,7 +409,7 @@ func _draw_pulse(pulse: Dictionary) -> void:
 		if trail_radius <= 4.0:
 			continue
 		var trail_alpha := fade * (0.24 - float(trail) * 0.055)
-		draw_arc(origin, trail_radius, 0.0, TAU, 64,
+		draw_arc(origin, trail_radius, 0.0, TAU, 36,
 			Color(color.r, color.g, color.b, trail_alpha), 1.35, true)
 
 	# Arcos interrompidos girando devagar: leitura de sonar, sem poluir.
@@ -421,7 +421,7 @@ func _draw_pulse(pulse: Dictionary) -> void:
 			Color(color.r, color.g, color.b, 0.34 * fade), 1.25, true)
 
 	# Partículas presas à frente da onda.
-	var particle_count := int(lerpf(14.0, 26.0, strength))
+	var particle_count := int(lerpf(7.0, 13.0, strength)) if OS.has_feature("web") else int(lerpf(14.0, 26.0, strength))
 	for i in particle_count:
 		var angle := TAU * float(i) / float(particle_count)
 		angle += sin(float(i) * 12.9898) * 0.035

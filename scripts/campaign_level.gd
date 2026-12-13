@@ -373,7 +373,7 @@ func _build_hud() -> void:
 	_fps_label = _make_label(Vector2(972.0, 18.0), 14, Color(0.72, 0.82, 0.96, 0.72))
 	_fps_label.size = Vector2(156.0, 24.0)
 	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_fps_label.text = "ECO v0.4.4 • -- FPS"
+	_fps_label.text = "ECO v0.4.5 • -- FPS"
 	_hud_layer.add_child(_fps_label)
 	var controls := _make_label(Vector2(24.0, 606.0), 15, Color(0.78, 0.86, 0.98, 0.82))
 	controls.text = "A/D  W  ESPAÇO eco  M mapa  H pista  R voltar"
@@ -981,7 +981,7 @@ func _update_fps_label(delta: float) -> void:
 	if _fps_timer > 0.0 or _fps_label == null:
 		return
 	_fps_timer = 0.5
-	_fps_label.text = "ECO v0.4.4 • %d FPS" % int(round(Engine.get_frames_per_second()))
+	_fps_label.text = "ECO v0.4.5 • %d FPS" % int(round(Engine.get_frames_per_second()))
 
 
 func _add_hud_pill(rect: Rect2) -> void:
