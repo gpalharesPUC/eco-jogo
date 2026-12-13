@@ -1,0 +1,440 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/level_1.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/echo_system.gd" id="3_echo"]
+[ext_resource type="Script" path="res://scripts/echo_surface.gd" id="4_surface"]
+[ext_resource type="Script" path="res://scripts/echo_backdrop.gd" id="5_backdrop"]
+[ext_resource type="Script" path="res://scripts/brother_point.gd" id="6_brother"]
+[ext_resource type="Script" path="res://scripts/procedural_audio.gd" id="7_audio"]
+[ext_resource type="Script" path="res://scripts/vignette.gd" id="8_vignette"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_start"]
+size = Vector2(500, 90)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p1"]
+size = Vector2(340, 70)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p2"]
+size = Vector2(300, 70)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p3"]
+size = Vector2(280, 70)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_final"]
+size = Vector2(420, 90)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar_start"]
+size = Vector2(42, 230)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar_final"]
+size = Vector2(42, 270)
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_theo"]
+radius = 13.0
+height = 60.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_brother"]
+radius = 58.0
+
+[node name="Level1" type="Node2D"]
+script = ExtResource("1_level")
+
+[node name="BackgroundLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="BlackBackground" type="ColorRect" parent="BackgroundLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -30
+script = ExtResource("5_backdrop")
+layer_mode = 0
+level_width = 2700.0
+detail_seed = 7
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="StartPillar" type="StaticBody2D" parent="Platforms"]
+position = Vector2(45, 425)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("4_surface")
+size = Vector2(42, 230)
+material_name = "pedra"
+detail_seed = 11
+decoration_amount = 0.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/StartPillar"]
+shape = SubResource("RectangleShape2D_pillar_start")
+
+[node name="StartLedge" type="StaticBody2D" parent="Platforms"]
+position = Vector2(250, 585)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("4_surface")
+size = Vector2(500, 90)
+material_name = "terra"
+detail_seed = 3
+decoration_amount = 1.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/StartLedge"]
+shape = SubResource("RectangleShape2D_start")
+
+[node name="Platform1" type="StaticBody2D" parent="Platforms"]
+position = Vector2(760, 535)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("4_surface")
+size = Vector2(340, 70)
+material_name = "pedra"
+detail_seed = 5
+decoration_amount = 0.9
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform1"]
+shape = SubResource("RectangleShape2D_p1")
+
+[node name="Platform2A" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1120, 555)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("4_surface")
+size = Vector2(300, 70)
+material_name = "madeira"
+detail_seed = 8
+decoration_amount = 0.75
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform2A"]
+shape = SubResource("RectangleShape2D_p2")
+
+[node name="Platform2B" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1560, 555)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("4_surface")
+size = Vector2(300, 70)
+material_name = "madeira"
+detail_seed = 13
+decoration_amount = 0.75
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform2B"]
+shape = SubResource("RectangleShape2D_p2")
+
+[node name="Platform3" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1930, 475)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("4_surface")
+size = Vector2(280, 70)
+material_name = "pedra"
+detail_seed = 21
+decoration_amount = 0.95
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform3"]
+shape = SubResource("RectangleShape2D_p3")
+
+[node name="FinalLedge" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2320, 520)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("4_surface")
+size = Vector2(420, 90)
+material_name = "terra"
+detail_seed = 34
+decoration_amount = 1.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/FinalLedge"]
+shape = SubResource("RectangleShape2D_final")
+
+[node name="FinalPillar" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2555, 405)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("4_surface")
+size = Vector2(42, 270)
+material_name = "pedra"
+detail_seed = 55
+decoration_amount = 0.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/FinalPillar"]
+shape = SubResource("RectangleShape2D_pillar_final")
+
+[node name="BrotherPoint" type="Area2D" parent="."]
+position = Vector2(2420, 475)
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("6_brother")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BrotherPoint"]
+position = Vector2(20, -45)
+shape = SubResource("CircleShape2D_brother")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(150, 540)
+z_index = 10
+collision_layer = 2
+collision_mask = 1
+floor_snap_length = 9.0
+script = ExtResource("2_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+position = Vector2(0, -30)
+shape = SubResource("CapsuleShape2D_theo")
+
+[node name="EchoSystem" type="Node2D" parent="."]
+z_index = 24
+script = ExtResource("3_echo")
+echo_range = 250.0
+echo_duration = 1.5
+echo_color = Color(1, 1, 1, 1)
+echo_cooldown = 2.0
+charged_echo_range = 435.0
+charged_echo_duration = 2.45
+charge_time = 0.78
+quick_echo_cooldown = 0.55
+pulse_speed = 625.0
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(430, 392)
+enabled = true
+limit_left = 0
+limit_top = 0
+limit_right = 2700
+limit_bottom = 720
+limit_smoothed = true
+
+[node name="AudioLab" type="Node" parent="."]
+script = ExtResource("7_audio")
+
+[node name="AmbiencePlayer" type="AudioStreamPlayer" parent="."]
+volume_db = -25.0
+
+[node name="BodyAudio" type="AudioStreamPlayer2D" parent="."]
+max_distance = 950.0
+attenuation = 1.15
+
+[node name="Foreground" type="Node2D" parent="."]
+z_index = 30
+script = ExtResource("5_backdrop")
+layer_mode = 1
+level_width = 2700.0
+detail_seed = 19
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Vignette" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_vignette")
+
+[node name="EcoLabel" type="Label" parent="HUD"]
+z_index = 5
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 300.0
+offset_bottom = 50.0
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+text = "Eco: Pronto"
+
+[node name="ChargeBack" type="ColorRect" parent="HUD"]
+z_index = 5
+offset_left = 25.0
+offset_top = 52.0
+offset_right = 175.0
+offset_bottom = 57.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.16)
+
+[node name="ChargeFill" type="ColorRect" parent="HUD"]
+z_index = 5
+offset_left = 25.0
+offset_top = 52.0
+offset_right = 175.0
+offset_bottom = 57.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.88)
+
+[node name="ObjectiveLabel" type="Label" parent="HUD"]
+z_index = 5
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -74.0
+offset_right = 420.0
+offset_bottom = -42.0
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+text = ""
+
+[node name="TitleLabel" type="Label" parent="HUD"]
+z_index = 5
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -190.0
+offset_right = 260.0
+offset_bottom = -92.0
+modulate = Color(1, 1, 1, 0)
+theme_override_font_sizes/font_size = 82
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+text = "ECO"
+
+[node name="SubtitleLabel" type="Label" parent="HUD"]
+z_index = 5
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -88.0
+offset_right = 460.0
+offset_bottom = -48.0
+modulate = Color(1, 1, 1, 0)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+text = "Theo só enxerga quando o mundo responde."
+
+[node name="CenterMessage" type="Label" parent="HUD"]
+z_index = 5
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520.0
+offset_top = -168.0
+offset_right = 520.0
+offset_bottom = -96.0
+modulate = Color(1, 1, 1, 0)
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+text = ""
+
+[node name="PromptLabel" type="Label" parent="HUD"]
+z_index = 5
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -520.0
+offset_top = -42.0
+offset_right = 520.0
+offset_bottom = -14.0
+modulate = Color(1, 1, 1, 0)
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+text = ""
+
+[node name="LetterboxTop" type="ColorRect" parent="HUD"]
+z_index = 2
+anchor_right = 1.0
+offset_bottom = 0.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="LetterboxBottom" type="ColorRect" parent="HUD"]
+z_index = 2
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="FadeRect" type="ColorRect" parent="HUD"]
+z_index = 10
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="TouchControls" type="Control" parent="HUD"]
+z_index = 6
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="LeftButton" type="Button" parent="HUD/TouchControls"]
+offset_left = 24.0
+offset_top = -126.0
+offset_right = 104.0
+offset_bottom = -42.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+focus_mode = 0
+modulate = Color(1, 1, 1, 0.58)
+theme_override_font_sizes/font_size = 34
+text = "◀"
+
+[node name="RightButton" type="Button" parent="HUD/TouchControls"]
+offset_left = 118.0
+offset_top = -126.0
+offset_right = 198.0
+offset_bottom = -42.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+focus_mode = 0
+modulate = Color(1, 1, 1, 0.58)
+theme_override_font_sizes/font_size = 34
+text = "▶"
+
+[node name="JumpButton" type="Button" parent="HUD/TouchControls"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -116.0
+offset_top = -126.0
+offset_right = -28.0
+offset_bottom = -42.0
+focus_mode = 0
+modulate = Color(1, 1, 1, 0.58)
+theme_override_font_sizes/font_size = 34
+text = "↑"
+

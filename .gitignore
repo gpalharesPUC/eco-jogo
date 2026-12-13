@@ -1,0 +1,6 @@
+# Arquivos gerados pelo Godot
+.godot/
+
+# Builds locais
+build/
+exports/
