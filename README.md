@@ -1,5 +1,9 @@
 # ECO — campanha em 21 fases (v0.4.1 com boss)
 
+## Baixar e jogar
+
+**[Baixar o jogo (Releases)](https://github.com/gpalharesPUC/eco-jogo/releases)** — baixe o `ECO-v0.4.1-Windows.zip`, extraia e abra o `ECO.exe`. Não precisa baixar o código nem instalar o Godot.
+
 **Theo aprende a enxergar ouvindo.**
 
 Depois de um acidente, Theo, de 11 anos, começa a perder a visão enquanto procura o irmão desaparecido. Nas cinco fases iniciais, o jogador aprende ecolocalização junto com ele: a visão cai de **85% para 0%**. Depois da Fase 5, as fases 6–20 combinam sequências de quatro/cinco sinos, plataformas temporárias, vento, rotas que vão para frente, sobem, voltam e vão de novo, Sombras do Silêncio e zonas de silêncio. Na **Fase 21**, Theo enfrenta o **Guardião do Silêncio**; só depois do boss ele encontra o irmão, num filminho de reencontro.
