@@ -6,7 +6,9 @@ Este jogo foi desenvolvido com ajuda de inteligência artificial: a ideia, a dir
 
 ## Baixar e jogar
 
-**[Baixar o jogo (Releases)](https://github.com/gpalharesPUC/eco-jogo/releases)** — baixe o `ECO-v0.4.4-Windows.zip`, extraia e abra o `ECO.exe`. Não precisa baixar o código nem instalar o Godot.
+**[Jogar no navegador](https://gpalharesPUC.github.io/eco-jogo/)** — sem baixar nada, sempre na versão mais nova.
+
+Prefere baixar? **[Baixar o jogo (Releases)](https://github.com/gpalharesPUC/eco-jogo/releases)** — baixe o `ECO-v0.4.4-Windows.zip`, extraia e abra o `ECO.exe`. Não precisa baixar o código nem instalar o Godot.
 
 **Theo aprende a enxergar ouvindo.**
 
