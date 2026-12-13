@@ -19,6 +19,9 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		Engine.max_fps = 30
 		Engine.physics_ticks_per_second = 30
+		# Renderiza em resolução interna menor e amplia: o desenho por
+		# código é o gargalo no navegador, e assim sobra fôlego.
+		get_window().content_scale_factor = 0.55
 	load_progress()
 
 

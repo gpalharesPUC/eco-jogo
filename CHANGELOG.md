@@ -1,5 +1,9 @@
 # Changelog do ECO
 
+## v0.4.6 — 2026-12-13
+
+- Versão web renderiza em resolução interna menor (55%) e amplia, pra tentar resolver o lag no navegador.
+
 ## v0.4.5 — 2026-12-13
 
 - Versão web leve: no navegador o jogo roda a 30 FPS estáveis (física 30 Hz, menos raios/partículas do eco e redesenhos ambientes a 15 Hz), corrigindo os 5 FPS no GitHub Pages. Windows continua a 60 FPS.
