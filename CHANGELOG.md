@@ -1,0 +1,27 @@
+# Changelog do ECO
+
+Histórico reconstruído a partir dos pacotes de cada entrega
+(13/12/2026). A partir daqui, cada atualização entra como
+commit novo e cada versão jogável ganha uma tag.
+
+## v0.4.0 — 13/12/2026
+- Fases 11–20 com rotas frente/sobe/volta e complexidade crescente
+- Sombras do Silêncio (eco carregado atordoa) e zonas de silêncio
+- Fase 21: boss Guardião do Silêncio (3 sinos → núcleo → eco carregado)
+- Filminho de reencontro com o irmão depois do boss
+- Mini tutorial de 4 telas quando não há jogo salvo
+- Menu com 21 fases e 63 fragmentos
+
+## v0.3.0 — 13/12/2026
+- Otimização: shader leve, culling, draw calls 2.196 → ~530
+- Fases 6–10: quatro sinos, plataformas temporárias, vento, torre
+- HUD em cápsulas com versão e FPS
+
+## v0.2.0 — 13/12/2026
+- Campanha de 5 fases: visão 85% → 62% → 38% → 16% → 0%
+- Mapa da memória, sinos, sequências, ecos falsos, fragmentos
+- Menu com progresso salvo e desbloqueio de fases
+
+## v0.1.0 — 13/12/2026
+- Fase 1 jogável: Theo, pulso de eco, som procedural por material
+- Três desafios de plataforma e chamada final do irmão
