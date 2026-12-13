@@ -1,5 +1,9 @@
 # ECO — campanha em 21 fases (v0.4.1 com boss)
 
+## Feito com IA
+
+Este jogo foi desenvolvido com ajuda de inteligência artificial: a ideia, a direção, as decisões de design e os testes são do **Gustavo**, e o código, os desenhos gerados por código, os sons procedurais e os textos foram produzidos em colaboração com a **Muse** (assistente de IA da Meta), em ciclos de pedido, teste e correção. Nada aqui finge ser trabalho 100% manual — o histórico de commits mostra a evolução versão a versão.
+
 ## Baixar e jogar
 
 **[Baixar o jogo (Releases)](https://github.com/gpalharesPUC/eco-jogo/releases)** — baixe o `ECO-v0.4.1-Windows.zip`, extraia e abra o `ECO.exe`. Não precisa baixar o código nem instalar o Godot.
