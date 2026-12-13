@@ -1,5 +1,10 @@
 # Changelog do ECO
 
+## v0.4.4 — 2026-12-13
+
+- Fase 7: plataforma temporária de retorno entre os sinos de madeira e folhas e plataformas temporárias durando mais, pra conseguir voltar se errar a sequência.
+- Tecla R agora volta ao último checkpoint e recomeça a sequência de sinos (resgate anti-preso), em vez de reiniciar a fase inteira; dica no HUD.
+
 ## v0.4.3 — 2026-12-13
 
 - Correção: nas fases 5 a 10 a parede final ficava antes do objetivo e impedia finalizar a fase; parede movida pra depois do ponto do irmão e chão final da Fase 5 estendido.

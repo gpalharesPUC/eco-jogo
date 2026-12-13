@@ -488,9 +488,10 @@ static func _level_7() -> Dictionary:
 		],
 		"moving_platforms": [],
 		"temporary_platforms": [
-			{"id": "temp_7_a", "position": Vector2(1130, 525), "size": Vector2(210, 34), "material": "metal", "active_time": 3.4},
-			{"id": "temp_7_b", "position": Vector2(2400, 525), "size": Vector2(200, 34), "material": "metal", "active_time": 3.1},
-			{"id": "temp_7_c", "position": Vector2(3150, 525), "size": Vector2(200, 34), "material": "metal", "active_time": 3.0},
+			{"id": "temp_7_a", "position": Vector2(1130, 525), "size": Vector2(210, 34), "material": "metal", "active_time": 4.2},
+			{"id": "temp_7_d", "position": Vector2(1780, 525), "size": Vector2(200, 34), "material": "metal", "active_time": 4.2},
+			{"id": "temp_7_b", "position": Vector2(2400, 525), "size": Vector2(200, 34), "material": "metal", "active_time": 4.0},
+			{"id": "temp_7_c", "position": Vector2(3150, 525), "size": Vector2(200, 34), "material": "metal", "active_time": 4.0},
 		],
 		"wind_zones": [], "sequence": [0, 1, 2], "sequence_door": "portao_respira",
 	}

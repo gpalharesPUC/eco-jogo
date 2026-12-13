@@ -373,10 +373,10 @@ func _build_hud() -> void:
 	_fps_label = _make_label(Vector2(972.0, 18.0), 14, Color(0.72, 0.82, 0.96, 0.72))
 	_fps_label.size = Vector2(156.0, 24.0)
 	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_fps_label.text = "ECO v0.4.3 • -- FPS"
+	_fps_label.text = "ECO v0.4.4 • -- FPS"
 	_hud_layer.add_child(_fps_label)
 	var controls := _make_label(Vector2(24.0, 606.0), 15, Color(0.78, 0.86, 0.98, 0.82))
-	controls.text = "A/D  W  ESPAÇO eco  M mapa  H pista"
+	controls.text = "A/D  W  ESPAÇO eco  M mapa  H pista  R voltar"
 	_hud_layer.add_child(controls)
 
 	# Mapa acima do HUD.
@@ -583,7 +583,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_show_hint()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("restart") and not _completed:
-		get_tree().reload_current_scene()
+		_return_to_checkpoint()
 	elif event.is_action_pressed("quit_game"):
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
@@ -696,6 +696,20 @@ func _discover_around_player(force: bool) -> void:
 	if force:
 		visual_radius = maxf(visual_radius, 320.0)
 	memory_map.call("discover_circle", player.global_position, visual_radius)
+
+
+func _return_to_checkpoint() -> void:
+	# Resgate anti-preso: R volta ao último checkpoint e recomeça a
+	# sequência de sinos, pra quem errou a ordem conseguir tentar de novo
+	# sem reiniciar a fase inteira.
+	if not _sequence_complete:
+		_sequence_progress = 0
+		for other in _interactables.values():
+			if String(other.get("kind")) == "sequence":
+				other.call("reset_activation")
+				memory_map.call("mark_point", other.get("interactable_id"), false)
+	_respawn()
+	_show_message("Theo voltou ao último ponto seguro. A sequência recomeçou.", 3.5)
 
 
 func _respawn() -> void:
@@ -967,7 +981,7 @@ func _update_fps_label(delta: float) -> void:
 	if _fps_timer > 0.0 or _fps_label == null:
 		return
 	_fps_timer = 0.5
-	_fps_label.text = "ECO v0.4.3 • %d FPS" % int(round(Engine.get_frames_per_second()))
+	_fps_label.text = "ECO v0.4.4 • %d FPS" % int(round(Engine.get_frames_per_second()))
 
 
 func _add_hud_pill(rect: Rect2) -> void:
